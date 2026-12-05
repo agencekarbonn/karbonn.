@@ -4,7 +4,8 @@ import { SERVICES_I18N } from "./shared/services-i18n.js";
 
 export const LANGS = Object.keys(SERVICES_I18N);
 const LOCALES = { fr: "fr-FR", en: "en-GB", de: "de-DE", es: "es-ES", pt: "pt-PT", it: "it-IT", zh: "zh-CN" };
-const NAME_KEYS = { web: "svcWeb", ai: "svcAi", hosting: "svcHosting", uiux: "svcUiux", branding: "svcBranding", seo: "svcSeo" };
+// Libellé d'un service : svc + identifiant (web → svcWeb, social → svcSocial…).
+const nameKey = (id) => `svc${id[0].toUpperCase()}${id.slice(1)}`;
 
 export const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/;
 export const PHONE_RE = /^\+?[\d\s().-]{6,30}$/;
@@ -63,7 +64,7 @@ export function range(lang, value) {
 
 /* Récapitulatif structuré, identique à celui affiché sur la page */
 export function recapRows(lang, brief, result) {
-  const rows = brief.services.map((id) => [t(lang, NAME_KEYS[id]), brief.options[id] ? t(lang, `svcO_${id}_${brief.options[id]}`) : "—"]);
+  const rows = brief.services.map((id) => [t(lang, nameKey(id)), brief.options[id] ? t(lang, `svcO_${id}_${brief.options[id]}`) : "—"]);
   for (const [field, key] of [["scale", "svcSumScale"], ["timeline", "svcSumTimeline"], ["budget", "svcSumBudget"]]) {
     if (brief[field]) rows.push([t(lang, key), t(lang, `svcO_${field}_${brief[field]}`)]);
   }
