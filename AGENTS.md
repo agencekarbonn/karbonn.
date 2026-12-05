@@ -32,10 +32,12 @@ Site statique (HTML/CSS/JS sans framework) + fonction Appwrite pour la connexion
 
 ## Écran de chargement et transitions
 
-- `loader.js` (orchestration : compteur, sortie « plongée + iris », transitions, interception des liens internes) + `glass-ribbons.js` (Three.js : deux rubans de verre, bleu `#0C04FF` dense et clair `#CDF2FF` en vraie transmission, mot de la page en contour réfracté derrière).
-- Chaque page (index, services, connexion) contient un petit script inline dans `<head>` qui crée `window.karbonnLoader` (`ready`, `resolve`, `leave(href, mot)`) + le balisage `.loader` / `.loader-ring` juste après `<body>`. À reproduire sur toute nouvelle page.
-- `script.js` (intro du hero) et `services.js` attendent `karbonnLoader.ready`. Navigation : `karbonnLoader.leave(href, libellé)`.
-- Continuité entre pages : `sessionStorage["karbonn:transition"]` (graine, temps, mot). Mouvement réduit : pas de loader ; Three.js indisponible : compteur seul puis iris.
+- Un seul écran : logo Karbonn centré, horloge locale et barre de progression bleue avec halo lumineux en bas (`loader.js` + `.loader*` dans `style.css`). Les rubans de verre ne sont plus utilisés par les pages (`glass-ribbons.js` reste importé par `kaleidoscope.js`).
+- Chaque page (index, services, connexion, études de cas) contient dans `<head>` un script inline qui crée `window.karbonnLoader` (`ready`, `resolve`, `leave(href, libellé)`) et pose `html.is-ptx`, plus le même balisage `.loader` juste après `<body>`. À reproduire sur toute nouvelle page.
+- Au départ, le loader recouvre la page avant navigation ; `@view-transition` garde l'image jusqu'à la première image de la page suivante. À l'arrivée, la barre avance jusqu'à 92 %, attend `load` et les polices (avec délai de secours), atteint 100 %, puis le loader s'efface.
+- La progression utilise `transform: scaleX`, le halo suit la barre ; les fondus utilisent Web Animations. Aucune dépendance Three.js/WebGL pour le loader.
+- `script.js`, `services.js`, `cases.js` attendent `karbonnLoader.ready`. Navigation : `karbonnLoader.leave(href, libellé)`.
+- Continuité : `sessionStorage["karbonn:transition"]` signale une transition pour raccourcir le chargement d'arrivée. Mouvement réduit : pas de loader. Sécurité : le script inline retire l'écran au bout de 8 s si `loader.js` ne se charge pas.
 
 ## Demande de devis (page Services)
 

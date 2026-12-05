@@ -1,0 +1,8 @@
+<!doctype html><html><head><link rel="stylesheet" href="./style.css"><style>body{margin:0;background:#222;display:flex;flex-wrap:wrap;gap:6px;padding:6px}canvas{display:block}</style></head><body>
+<script type="module">
+import { PROJECTS, TILE_LAYOUT } from "./cases-data.js";
+import { ensureFonts, renderTile } from "./cases-art.js";
+await ensureFonts();
+PROJECTS.forEach((p, i) => { p.index = i; p.tiles.concat(p.showcase).forEach((k, j) => { const l = TILE_LAYOUT[j] ?? { w: 1.4, h: 1 }; const c = renderTile(k, p, 150 * l.w, 150 * l.h, j); document.body.append(c); }); });
+document.body.dataset.done = 1;
+</script></body></html>

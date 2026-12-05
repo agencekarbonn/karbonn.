@@ -2,7 +2,6 @@
 
 const QUOTE_I18N = {
   fr: {
-    ariaTalk: "Discutons", talkCall: "Rendez-vous téléphonique", talkCallHint: "30 min pour faire connaissance", talkQuote: "Demander un devis", talkQuoteHint: "Réponse sous 48 h",
     qClose: "Fermer", qStep: "Étape {n} sur {total}", qStepDone: "Demande envoyée",
     qTypeTitle: "Vous êtes…", qTypeLead: "Quelques questions pour préparer une proposition sur mesure.", qIndividual: "Particulier", qIndividualDesc: "Pour un projet personnel", qPro: "Professionnel", qProDesc: "Pour votre entreprise",
     qContactTitle: "Vos coordonnées", qContactLead: "Pour que nous puissions revenir vers vous.", qLastName: "Nom", qFirstName: "Prénom", qEmail: "Adresse email", qEmailPro: "Adresse email professionnelle", qPhone: "Téléphone", qPhonePro: "Téléphone professionnel", qOptional: "(facultatif)",
@@ -12,7 +11,6 @@ const QUOTE_I18N = {
     qErrRequired: "Ce champ est requis", qErrChoice: "Veuillez faire un choix", qErrEmail: "Adresse email invalide", qErrPhone: "Numéro de téléphone invalide", qErrSiret: "Le SIRET doit contenir 14 chiffres", qErrVat: "Numéro de TVA invalide",
   },
   en: {
-    ariaTalk: "Let's talk", talkCall: "Phone appointment", talkCallHint: "30 min to get to know each other", talkQuote: "Request a quote", talkQuoteHint: "Reply within 48 h",
     qClose: "Close", qStep: "Step {n} of {total}", qStepDone: "Request sent",
     qTypeTitle: "You are…", qTypeLead: "A few questions to prepare a tailored proposal.", qIndividual: "Individual", qIndividualDesc: "For a personal project", qPro: "Business", qProDesc: "For your company",
     qContactTitle: "Your details", qContactLead: "So we can get back to you.", qLastName: "Last name", qFirstName: "First name", qEmail: "Email address", qEmailPro: "Work email address", qPhone: "Phone", qPhonePro: "Work phone", qOptional: "(optional)",
@@ -22,7 +20,6 @@ const QUOTE_I18N = {
     qErrRequired: "This field is required", qErrChoice: "Please make a choice", qErrEmail: "Invalid email address", qErrPhone: "Invalid phone number", qErrSiret: "SIRET must contain 14 digits", qErrVat: "Invalid VAT number",
   },
   de: {
-    ariaTalk: "Sprechen wir", talkCall: "Telefontermin", talkCallHint: "30 Min. zum Kennenlernen", talkQuote: "Angebot anfordern", talkQuoteHint: "Antwort innerhalb von 48 Std.",
     qClose: "Schließen", qStep: "Schritt {n} von {total}", qStepDone: "Anfrage gesendet",
     qTypeTitle: "Sie sind…", qTypeLead: "Ein paar Fragen, um ein maßgeschneidertes Angebot vorzubereiten.", qIndividual: "Privatperson", qIndividualDesc: "Für ein privates Projekt", qPro: "Unternehmen", qProDesc: "Für Ihr Unternehmen",
     qContactTitle: "Ihre Kontaktdaten", qContactLead: "Damit wir uns bei Ihnen melden können.", qLastName: "Nachname", qFirstName: "Vorname", qEmail: "E-Mail-Adresse", qEmailPro: "Geschäftliche E-Mail-Adresse", qPhone: "Telefon", qPhonePro: "Geschäftliche Telefonnummer", qOptional: "(optional)",
@@ -32,7 +29,6 @@ const QUOTE_I18N = {
     qErrRequired: "Dieses Feld ist erforderlich", qErrChoice: "Bitte treffen Sie eine Auswahl", qErrEmail: "Ungültige E-Mail-Adresse", qErrPhone: "Ungültige Telefonnummer", qErrSiret: "Die SIRET muss 14 Ziffern enthalten", qErrVat: "Ungültige USt-IdNr.",
   },
   es: {
-    ariaTalk: "Hablemos", talkCall: "Cita telefónica", talkCallHint: "30 min para conocernos", talkQuote: "Solicitar presupuesto", talkQuoteHint: "Respuesta en 48 h",
     qClose: "Cerrar", qStep: "Paso {n} de {total}", qStepDone: "Solicitud enviada",
     qTypeTitle: "Usted es…", qTypeLead: "Unas preguntas para preparar una propuesta a medida.", qIndividual: "Particular", qIndividualDesc: "Para un proyecto personal", qPro: "Profesional", qProDesc: "Para su empresa",
     qContactTitle: "Sus datos", qContactLead: "Para que podamos responderle.", qLastName: "Apellido", qFirstName: "Nombre", qEmail: "Correo electrónico", qEmailPro: "Correo electrónico profesional", qPhone: "Teléfono", qPhonePro: "Teléfono profesional", qOptional: "(opcional)",
@@ -42,7 +38,6 @@ const QUOTE_I18N = {
     qErrRequired: "Este campo es obligatorio", qErrChoice: "Por favor, elija una opción", qErrEmail: "Correo electrónico no válido", qErrPhone: "Número de teléfono no válido", qErrSiret: "El SIRET debe tener 14 dígitos", qErrVat: "Número de IVA no válido",
   },
   pt: {
-    ariaTalk: "Vamos conversar", talkCall: "Marcação telefónica", talkCallHint: "30 min para nos conhecermos", talkQuote: "Pedir orçamento", talkQuoteHint: "Resposta em 48 h",
     qClose: "Fechar", qStep: "Passo {n} de {total}", qStepDone: "Pedido enviado",
     qTypeTitle: "Você é…", qTypeLead: "Algumas perguntas para preparar uma proposta à medida.", qIndividual: "Particular", qIndividualDesc: "Para um projeto pessoal", qPro: "Profissional", qProDesc: "Para a sua empresa",
     qContactTitle: "Os seus dados", qContactLead: "Para que possamos entrar em contacto consigo.", qLastName: "Apelido", qFirstName: "Nome", qEmail: "Endereço de e-mail", qEmailPro: "E-mail profissional", qPhone: "Telefone", qPhonePro: "Telefone profissional", qOptional: "(opcional)",
@@ -52,7 +47,6 @@ const QUOTE_I18N = {
     qErrRequired: "Este campo é obrigatório", qErrChoice: "Por favor, faça uma escolha", qErrEmail: "Endereço de e-mail inválido", qErrPhone: "Número de telefone inválido", qErrSiret: "O SIRET deve ter 14 dígitos", qErrVat: "Número de IVA inválido",
   },
   it: {
-    ariaTalk: "Parliamone", talkCall: "Appuntamento telefonico", talkCallHint: "30 min per conoscerci", talkQuote: "Richiedi un preventivo", talkQuoteHint: "Risposta entro 48 h",
     qClose: "Chiudi", qStep: "Passo {n} di {total}", qStepDone: "Richiesta inviata",
     qTypeTitle: "Lei è…", qTypeLead: "Qualche domanda per preparare una proposta su misura.", qIndividual: "Privato", qIndividualDesc: "Per un progetto personale", qPro: "Professionista", qProDesc: "Per la sua azienda",
     qContactTitle: "I suoi dati", qContactLead: "Per poterla ricontattare.", qLastName: "Cognome", qFirstName: "Nome", qEmail: "Indirizzo email", qEmailPro: "Email aziendale", qPhone: "Telefono", qPhonePro: "Telefono aziendale", qOptional: "(facoltativo)",
@@ -62,7 +56,6 @@ const QUOTE_I18N = {
     qErrRequired: "Campo obbligatorio", qErrChoice: "Effettui una scelta", qErrEmail: "Indirizzo email non valido", qErrPhone: "Numero di telefono non valido", qErrSiret: "Il SIRET deve contenere 14 cifre", qErrVat: "Partita IVA non valida",
   },
   zh: {
-    ariaTalk: "我们聊聊", talkCall: "电话预约", talkCallHint: "30 分钟相互了解", talkQuote: "申请报价", talkQuoteHint: "48 小时内回复",
     qClose: "关闭", qStep: "第 {n} 步，共 {total} 步", qStepDone: "申请已发送",
     qTypeTitle: "您是…", qTypeLead: "回答几个问题，我们为您量身定制方案。", qIndividual: "个人", qIndividualDesc: "个人项目", qPro: "企业", qProDesc: "为您的企业",
     qContactTitle: "您的联系方式", qContactLead: "以便我们与您联系。", qLastName: "姓", qFirstName: "名", qEmail: "电子邮箱", qEmailPro: "工作邮箱", qPhone: "电话", qPhonePro: "工作电话", qOptional: "（选填）",
@@ -79,76 +72,6 @@ if (DICTS !== QUOTE_I18N) for (const [code, strings] of Object.entries(QUOTE_I18
 
 const tr = (key, vars = {}) =>
   (DICTS[document.documentElement.lang]?.[key] ?? DICTS.fr[key] ?? key).replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? "");
-
-const finePointer = window.matchMedia("(pointer: fine)");
-
-/* ---------- Popover « Discutons » ---------- */
-
-const talk = document.querySelector(".talk");
-let talkAnchor = null;
-
-if (talk) {
-const talkItems = [...talk.querySelectorAll(".talk__item")];
-const talkTriggers = document.querySelectorAll(".nav__cta, .nav__sheet-cta");
-
-function placeTalk() {
-  const rect = talkAnchor.getBoundingClientRect();
-  const width = talk.offsetWidth;
-  const left = Math.min(Math.max(12, rect.right - width), window.innerWidth - width - 12);
-  talk.style.left = `${left}px`;
-  talk.style.bottom = `${window.innerHeight - rect.top + 12}px`;
-  talk.style.setProperty("--origin-x", `${rect.left + rect.width / 2 - left}px`);
-}
-
-function openTalk(anchor, viaKeyboard) {
-  talkAnchor = anchor;
-  placeTalk();
-  talk.inert = false;
-  talk.classList.add("is-open");
-  talkTriggers.forEach((trigger) => trigger.setAttribute("aria-expanded", String(trigger === anchor)));
-  if (viaKeyboard) talkItems[0].focus();
-}
-
-function closeTalk(restoreFocus = false) {
-  if (!talk.classList.contains("is-open")) return;
-  talk.classList.remove("is-open");
-  talk.inert = true;
-  talkTriggers.forEach((trigger) => trigger.setAttribute("aria-expanded", "false"));
-  if (restoreFocus) talkAnchor?.focus();
-}
-
-talkTriggers.forEach((trigger) => {
-  trigger.addEventListener("click", (event) => {
-    if (talk.classList.contains("is-open") && talkAnchor === trigger) closeTalk();
-    else openTalk(trigger, event.detail === 0);
-  });
-});
-
-talk.addEventListener("keydown", (event) => {
-  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-  event.preventDefault();
-  const index = talkItems.indexOf(document.activeElement);
-  const delta = event.key === "ArrowDown" ? 1 : -1;
-  talkItems[(index + delta + talkItems.length) % talkItems.length].focus();
-});
-
-talk.querySelector('[data-action="call"]').addEventListener("click", () => closeTalk());
-talk.querySelector('[data-action="quote"]').addEventListener("click", () => {
-  closeTalk();
-  openQuote();
-});
-
-document.addEventListener("pointerdown", (event) => {
-  if (!event.target.closest(".talk, .nav__cta, .nav__sheet-cta")) closeTalk();
-});
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && talk.classList.contains("is-open")) closeTalk(true);
-});
-window.addEventListener("scroll", () => closeTalk(), { passive: true });
-window.addEventListener("resize", () => closeTalk());
-}
-
-/* ---------- Modale de devis ---------- */
 
 const quote = document.querySelector(".quote");
 const form = quote.querySelector(".quote__form");
@@ -378,6 +301,10 @@ function openQuote() {
   document.documentElement.classList.add("is-locked");
   requestAnimationFrame(() => requestAnimationFrame(() => quote.classList.add("is-open")));
 }
+
+document.querySelectorAll(".nav__cta, .nav__sheet-cta").forEach((trigger) => {
+  trigger.addEventListener("click", openQuote);
+});
 
 /* Ouverture préremplie (ex. depuis l'assistant de la page Services) */
 function openQuoteWith({ projectType, budget, message } = {}) {

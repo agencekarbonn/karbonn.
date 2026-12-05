@@ -1,0 +1,372 @@
+/* Page À propos : écran bloqué, nuage de particules WebGL + chapitres HTML par-dessus */
+
+html:has(.ab-page):not(.ab-static),
+html:not(.ab-static) .ab-page {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.ab-logo {
+  position: fixed;
+  z-index: 40;
+  top: max(24px, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  border-radius: 8px;
+  animation: ab-drop 900ms var(--ease-out) both;
+}
+
+.ab-logo .site-logo {
+  height: 52px;
+}
+
+.ab-logo:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+
+@keyframes ab-drop {
+  from { opacity: 0; translate: -50% -16px; }
+}
+
+.ab {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--paper);
+  touch-action: none;
+}
+
+/* Grain papier */
+.ab::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  opacity: .06;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+.ab__canvas {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1200ms ease;
+}
+
+.is-ab-ready .ab__canvas {
+  opacity: 1;
+}
+
+/* ---------- Chapitres ---------- */
+
+.ab__chapters {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ab-ch {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding: 120px clamp(88px, 9vw, 150px) 150px clamp(20px, 3.2vw, 56px);
+  visibility: hidden;
+  will-change: opacity, transform, filter;
+}
+
+.ab-ch.is-active {
+  pointer-events: auto;
+}
+
+/* Entrée échelonnée des éléments du chapitre actif */
+.ab-ch > * {
+  opacity: 0;
+  translate: 0 28px;
+  transition: opacity 600ms ease, translate 900ms var(--ease-out);
+}
+
+.ab-ch.is-active > * {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.ab-ch.is-active > :nth-child(2) { transition-delay: 90ms; }
+.ab-ch.is-active > :nth-child(3) { transition-delay: 180ms; }
+.ab-ch.is-active > :nth-child(4) { transition-delay: 270ms; }
+
+.ab-eyebrow {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin: 0 0 18px;
+  color: rgb(0 0 0 / .55);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+
+.ab-eyebrow__num {
+  color: var(--accent);
+}
+
+.ab-eyebrow__num::after {
+  content: "";
+  display: inline-block;
+  width: 28px;
+  height: 1px;
+  margin-left: 14px;
+  vertical-align: middle;
+  background: currentColor;
+}
+
+.ab-eyebrow__count {
+  color: var(--ink);
+}
+
+/* Le titre est dessiné en particules : le texte HTML reste pour l'accessibilité et le référencement. */
+.ab-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ab-lead,
+.ab-text {
+  max-width: 440px;
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(18px, 1.6vw, 24px);
+  font-weight: 500;
+  letter-spacing: -.01em;
+  line-height: 1.3;
+}
+
+/* Équipe : nom monumental à gauche, portrait en particules à droite */
+.ab-ch--team {
+  justify-content: center;
+}
+
+.ab-name {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(52px, 7.4vw, 124px);
+  font-weight: 800;
+  letter-spacing: -.045em;
+  line-height: .9;
+  max-width: 6.5em;
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 1000ms var(--ease-out) 120ms, opacity 600ms ease, translate 900ms var(--ease-out);
+}
+
+.ab-ch.is-active .ab-name {
+  clip-path: inset(0 0 -10% 0);
+}
+
+.ab-role {
+  margin: 22px 0 0;
+  padding: 9px 16px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: .08em;
+}
+
+.ab-role--secondary {
+  margin-top: 8px;
+}
+
+/* Finale */
+.ab-ch--end {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.ab-ch--end .ab-eyebrow {
+  justify-content: center;
+}
+
+.ab-end {
+  max-width: 9em;
+  margin: 0 0 22px;
+  color: var(--ink);
+  font-size: clamp(48px, 7.6vw, 128px);
+  font-weight: 800;
+  letter-spacing: -.05em;
+  line-height: .9;
+}
+
+.ab-ch--end .ab-text {
+  margin-bottom: 34px;
+  color: rgb(0 0 0 / .62);
+  font-size: clamp(16px, 1.3vw, 19px);
+}
+
+.ab-cta:focus-visible {
+  outline: 2px solid #a9bcff;
+  outline-offset: 3px;
+}
+
+/* ---------- Rail des chapitres, compteur, invitation à défiler ---------- */
+
+.ab-rail {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  right: clamp(20px, 2.6vw, 40px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  translate: 0 -50%;
+}
+
+.ab-rail button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 6px 0;
+  border: 0;
+  color: rgb(0 0 0 / .38);
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 300ms ease;
+}
+
+.ab-rail__label {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+  transition: max-width 600ms var(--ease-out), opacity 400ms ease;
+}
+
+.ab-rail:hover .ab-rail__label,
+.ab-rail button.is-active .ab-rail__label {
+  max-width: 140px;
+  opacity: 1;
+}
+
+.ab-rail button::after {
+  content: "";
+  width: 16px;
+  height: 1px;
+  background: currentColor;
+  transition: width 500ms var(--ease-out);
+}
+
+.ab-rail button:hover,
+.ab-rail button.is-active {
+  color: var(--ink);
+}
+
+.ab-rail button.is-active::after {
+  width: 36px;
+  background: var(--accent);
+}
+
+.ab-rail button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Mobile ---------- */
+
+@media (max-width: 760px) {
+  .ab-ch,
+  .ab-ch--team {
+    justify-content: flex-end;
+    padding: 110px 24px 120px 20px;
+  }
+
+  .ab-ch--end {
+    justify-content: center;
+    padding-left: 24px;
+  }
+
+  .ab-rail {
+    display: none;
+  }
+
+  .ab-name {
+    font-size: clamp(42px, 13vw, 64px);
+  }
+
+  .ab-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Repli sans animation (mouvement réduit ou WebGL indisponible) ---------- */
+
+.ab-static .ab {
+  position: static;
+  overflow: visible;
+  touch-action: auto;
+}
+
+.ab-static .ab__canvas,
+.ab-static .ab-rail {
+  display: none;
+}
+
+.ab-static .ab__chapters {
+  position: static;
+}
+
+.ab-static .ab-ch {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  justify-content: center;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.ab-static .ab-ch > *,
+.ab-static .ab-stat {
+  opacity: 1;
+  translate: none;
+  transition: none;
+}
+
+.ab-static .ab-name {
+  clip-path: none;
+}
+
+.ab-static .ab-title {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0 0 24px;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  font-size: clamp(52px, 9vw, 140px);
+  font-weight: 800;
+  letter-spacing: -.045em;
+  line-height: .9;
+}

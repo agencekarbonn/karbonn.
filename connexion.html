@@ -6,24 +6,19 @@
     <meta name="theme-color" content="#0C04FF" />
     <meta name="robots" content="noindex" />
     <title>Connexion — Karbonn</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./connexion.css" />
     <script>
       (function () {
         var html = document.documentElement, done = false, release;
-        var transition = false;
-        try { transition = !!sessionStorage.getItem("karbonn:transition"); } catch (e) {}
-        try { transition = transition || performance.getEntriesByType("navigation")[0].type === "back_forward"; } catch (e) {}
-        html.classList.add("has-loader", transition ? "is-transition-in" : "is-loading-in");
         var loader = window.karbonnLoader = { ready: new Promise(function (resolve) { release = resolve; }) };
         loader.resolve = function () { if (!done) { done = true; release(); } };
-        loader.failsafe = setTimeout(function () { html.classList.add("is-loader-done"); loader.resolve(); }, 10000);
+        var reduced = false;
+        try { reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+        if (reduced) { html.classList.add("is-loader-done"); loader.resolve(); return; }
+        // Couvrir la page dès la première image, avant le chargement du module.
+        html.classList.add("has-loader", "is-ptx");
+        loader.failsafe = setTimeout(function () { html.classList.add("is-loader-done"); html.classList.remove("is-ptx"); loader.resolve(); }, 8000);
       })();
     </script>
     <script src="./loader.js" type="module"></script>
@@ -32,14 +27,14 @@
   </head>
   <body class="auth-page">
     <div class="loader" aria-hidden="true">
-      <canvas class="loader__canvas"></canvas>
-      <div class="loader__ui">
-        <span class="loader__brand"><span>Karbonn.</span></span>
-        <span class="loader__count"><span><span class="loader__num">0</span><span class="loader__pct">%</span></span></span>
+      <div class="loader__center">
+        <span class="loader__logo"></span>
       </div>
-      <span class="loader__bar"></span>
+      <div class="loader__track" role="progressbar" aria-label="Chargement">
+        <span class="loader__fill"></span>
+      </div>
+      <span class="loader__pct" aria-hidden="true">0%</span>
     </div>
-    <div class="loader-ring" aria-hidden="true"></div>
     <div class="auth">
       <aside class="auth__aside">
         <a class="auth__logo" href="index.html" aria-label="Karbonn"><span class="auth__logo-mark" aria-hidden="true"></span></a>

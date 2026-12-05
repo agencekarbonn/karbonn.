@@ -1,171 +1,155 @@
-/*
- * Écran de chargement et transitions entre les pages.
- * - Chargement : les rubans de verre se déroulent au rythme du compteur,
- *   puis la caméra plonge à travers le verre pendant qu'un iris ouvre la page.
- * - Changement de page : navigation immédiate ; la page d'arrivée s'affiche
- *   directement sous l'écran de chargement (même forme de rubans, mot de la page),
- *   et n'est révélée qu'une fois prête.
- */
+/* Shared loader: same opaque screen before and after document navigation. */
 const html = document.documentElement;
 const api = window.karbonnLoader;
 const root = document.querySelector(".loader");
 const KEY = "karbonn:transition";
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const clamp01 = (x) => Math.min(1, Math.max(0, x));
-const easeInOutCubic = (x) => (x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
-const easeInQuart = (x) => x ** 4;
-const easeOutCubic = (x) => 1 - (1 - x) ** 3;
-
 if (api && root) {
   clearTimeout(api.failsafe);
-  const canvas = root.querySelector(".loader__canvas");
-  const numEl = root.querySelector(".loader__num");
-  const barEl = root.querySelector(".loader__bar");
-  const mode = html.classList.contains("is-transition-in") ? "transition" : "loading";
-
-  let saved = null;
+  const track = root.querySelector(".loader__track");
+  const fill = root.querySelector(".loader__fill");
+  const pct = root.querySelector(".loader__pct");
+  const center = root.querySelector(".loader__center");
+  let transition = false;
   try {
-    saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
+    transition = !!sessionStorage.getItem(KEY);
     sessionStorage.removeItem(KEY);
-  } catch { /* navigation privée : pas de continuité */ }
+  } catch { /* Storage may be unavailable. */ }
 
-  const seed = saved?.seed ?? ((Math.random() * 2 ** 31) | 0);
-  const word = (label) => (label && label.length <= 16 ? label : "Karbonn");
-  let currentWord = word(saved?.word);
-  let clock = saved?.time ?? Math.random() * 40;
-  let speed = 1;
-  let scene = null;
-  let glState = "pending";
-  let running = false;
-  let last = performance.now();
-  let tween = null;
+  // Pointe WebGL (Three.js) chargée en parallèle ; repli en fondu si WebGL est indisponible.
+  let wedge = null;
+  const wedgeReady = reduced ? Promise.resolve(null) : import("./loader-wedge.js")
+    .then((module) => (wedge = module.createWedge(root)))
+    .catch(() => null);
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const EASE = "cubic-bezier(.22, 1, .36, 1)";
+
   let leaving = false;
-  let progress = 0;
-  const started = performance.now();
-  // Arrivée depuis une autre page : chargement plus court, la visite est déjà engagée.
-  const MIN_DURATION = mode === "transition" ? 1700 : 2600;
-  const pointer = { x: saved?.px ?? 0, y: saved?.py ?? 0 };
+  let frame = 0;
+  let ready = document.readyState === "complete";
+  window.addEventListener("load", () => { ready = true; }, { once: true });
+  let fontsReady = !document.fonts;
+  document.fonts?.ready.then(() => { fontsReady = true; }, () => { fontsReady = true; });
 
-  const diag = () => Math.hypot(innerWidth, innerHeight) / 2 + 60;
-  const setHole = (radius) => html.style.setProperty("--hole", `${radius.toFixed(1)}px`);
+  function setProgress(value) {
+    const amount = Math.min(1, Math.max(0, value));
+    fill.style.transform = `scaleX(${amount})`;
+    const percent = Math.round(amount * 100);
+    if (pct) pct.textContent = `${percent}%`;
+    track.setAttribute("aria-valuenow", String(percent));
+  }
 
-  let windowLoaded = document.readyState === "complete";
-  window.addEventListener("load", () => { windowLoaded = true; }, { once: true });
-  let fontsLoaded = !document.fonts;
-  document.fonts?.ready.then(() => { fontsLoaded = true; });
-  setTimeout(() => { fontsLoaded = true; windowLoaded = true; }, 5000);
+  function cancelAnimations() {
+    [root, center, track, pct].forEach((el) => el?.getAnimations?.().forEach((animation) => animation.cancel()));
+  }
 
-  const finish = () => {
-    running = false;
-    html.classList.remove("is-loader-exit", "is-loading-in", "is-transition-in");
+  function finish() {
+    if (leaving) return;
+    cancelAnimationFrame(frame);
+    root.style.removeProperty("opacity");
+    html.classList.remove("is-ptx");
     html.classList.add("is-loader-done");
+    root.classList.remove("is-gl");
     api.resolve();
-  };
-
-  /* Animation pilotée par la boucle de rendu (une seule horloge pour tout) */
-  function animate(duration, step) {
-    return new Promise((resolve) => {
-      tween = { start: performance.now(), duration, step, resolve };
-    });
   }
 
-  function loop(now) {
-    if (!running) return;
-    const dt = Math.min(.05, (now - last) / 1000);
-    last = now;
-    // L'horloge ne tourne qu'avec la scène : la pose reprise d'une page à l'autre reste identique.
-    if (scene) clock += dt * speed;
-
-    if (tween) {
-      const k = clamp01((now - tween.start) / tween.duration);
-      tween.step(k, dt);
-      if (k === 1) {
-        const { resolve } = tween;
-        tween = null;
-        resolve();
-      }
-    } else if (!html.classList.contains("is-loader-exit")) {
-      updateProgress(now, dt);
-    }
-
-    if (scene) {
-      scene.state.pointerX += (pointer.x - scene.state.pointerX) * Math.min(1, dt * 2.5);
-      scene.state.pointerY += (pointer.y - scene.state.pointerY) * Math.min(1, dt * 2.5);
-      scene.render(clock);
-    }
-    if (running) requestAnimationFrame(loop);
-  }
-
-  function start() {
-    if (running) return;
-    running = true;
-    last = performance.now();
-    requestAnimationFrame(loop);
-  }
-
-  /* Compteur : jamais plus vite que la durée minimale, jamais 100 avant que tout soit prêt */
-  function updateProgress(now, dt) {
-    const ready = [windowLoaded, fontsLoaded, glState !== "pending"].filter(Boolean).length / 3;
-    const timed = clamp01((now - started) / MIN_DURATION);
-    const target = Math.min(timed * timed * (3 - 2 * timed), ready === 1 ? 1 : .92);
-    progress = Math.max(progress, progress + (target - progress) * Math.min(1, dt * 5));
-    if (target === 1 && 1 - progress < .004) progress = 1;
-    numEl.textContent = String(Math.round(progress * 100));
-    barEl.style.transform = `scaleX(${progress})`;
-    if (scene) scene.state.reveal = easeOutCubic(clamp01(progress * 1.15));
-    if (progress === 1) reveal();
-  }
-
-  /* Sortie : accélération, plongée dans le verre, ouverture de l'iris */
+  // Sortie : le contenu s'efface, puis une pointe « vide » part du bord gauche et découvre la page.
   async function reveal() {
-    if (html.classList.contains("is-loader-exit")) return;
-    html.classList.add("is-loader-exit");
-    if (!scene) {
-      await animate(900, (k) => setHole(diag() * easeInOutCubic(k)));
-      return finish();
+    if (!root.animate) return;
+    const gl = await Promise.race([wedgeReady, wait(1200).then(() => null)]);
+    if (leaving) return;
+    const out = [{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(-16px)" }];
+    center.animate(out, { duration: 380, easing: EASE, fill: "forwards" });
+    track.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
+    pct?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
+    if (!gl) {
+      await root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, delay: 130, easing: "ease-in-out", fill: "forwards" }).finished;
+      return;
     }
-    const duration = 1550;
-    let released = false;
-    await animate(duration, (k, dt) => {
-      speed = 1 + 6 * easeInQuart(k);
-      scene.state.spin += dt * 2.4 * k;
-      scene.state.dive = easeInQuart(clamp01(k / .92));
-      const open = clamp01((k - .3) / .7);
-      setHole(diag() * easeInOutCubic(open));
-      html.style.setProperty("--ring", String(open > 0 && open < 1 ? 1 - open * .8 : 0));
-      if (!released && open > .15) {
-        released = true;
-        api.resolve();
-      }
-    });
-    speed = 1;
-    finish();
+    await wait(160);
+    if (leaving) return;
+    gl.draw(0, true);
+    root.classList.add("is-gl");
+    await gl.play({ invert: true, duration: transition ? 1000 : 1150 });
   }
 
-  /* Départ vers une autre page : navigation immédiate. Rien n'est joué ici :
-     c'est la page d'arrivée qui ouvre sur l'écran de chargement, avant tout affichage. */
-  function leave(href, label) {
+  function arrive() {
+    if (reduced) return finish();
+    setProgress(0);
+    const start = performance.now();
+    const duration = transition ? 400 : 650;
+    let progress = 0;
+    let exiting = false;
+
+    function tick(now) {
+      if (leaving) return;
+      const elapsed = now - start;
+      // Stay below 100% until the document and fonts are available.
+      const timed = Math.min(1, elapsed / duration);
+      const available = (ready && fontsReady) || elapsed > 6500;
+      const target = available && timed === 1 ? 1 : Math.min(.92, timed * .92);
+      progress += (target - progress) * (1 - Math.exp(-Math.min(64, now - (tick.last ?? now)) / 55));
+      tick.last = now;
+      if (target === 1 && progress > .995) progress = 1;
+      setProgress(progress);
+      if (progress === 1 && !exiting) {
+        exiting = true;
+        root.classList.add("is-complete");
+        reveal().then(finish, finish);
+        // Release page intro while the overlay leaves, not after a blank frame.
+        api.resolve();
+        return;
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+  }
+
+  function leave(href) {
     if (leaving) return;
     leaving = true;
-    try {
-      const state = scene?.state;
-      sessionStorage.setItem(KEY, JSON.stringify({ seed, time: clock, word: word(label), spin: state?.spin ?? 0, px: pointer.x, py: pointer.y }));
-    } catch { /* navigation privée : la page s'ouvrira quand même */ }
-    location.assign(href);
+    cancelAnimationFrame(frame);
+    api.resolve();
+    try { sessionStorage.setItem(KEY, "1"); } catch { /* Navigation still works. */ }
+    const go = () => location.assign(href);
+    if (reduced) return go();
+    root.classList.remove("is-complete");
+    cancelAnimations();
+    setProgress(1);
+    html.classList.remove("is-loader-done");
+    html.classList.add("is-ptx");
+    // Cover the old page before navigating. The new document starts with this same screen.
+    if (!root.animate) return go();
+    if (!wedge) {
+      root.style.opacity = "0";
+      root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 340, easing: "ease-out", fill: "forwards" }).finished.then(go, go);
+      return;
+    }
+    const duration = 950;
+    wedge.draw(0, false);
+    root.classList.add("is-gl");
+    const show = { duration: 260, delay: duration * .72, easing: EASE, fill: "both" };
+    center.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "translateY(0)" }], show);
+    track.animate([{ opacity: 0 }, { opacity: 1 }], show);
+    pct?.animate([{ opacity: 0 }, { opacity: 1 }], show);
+    wedge.play({ invert: false, duration }).then(go, go);
   }
 
   api.leave = leave;
 
-  // Retour arrière depuis le cache du navigateur : la page doit être découverte.
   window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
     leaving = false;
-    tween = null;
-    finish();
+    cancelAnimations();
+    root.classList.remove("is-complete", "is-gl");
+    root.style.removeProperty("opacity");
+    html.classList.remove("is-loader-done");
+    html.classList.add("is-ptx");
+    transition = true;
+    arrive();
   });
 
-  // Liens internes (connexion, retour à l'accueil…) : même transition que la navigation.
   document.addEventListener("click", (event) => {
     const link = event.target.closest?.("a[href]");
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -175,42 +159,8 @@ if (api && root) {
     if (url.origin !== location.origin || !/(\.html|\/)$/.test(url.pathname)) return;
     if (url.pathname === location.pathname && url.hash) return;
     event.preventDefault();
-    leave(url.href, link.dataset.transition || link.textContent.trim() || link.getAttribute("aria-label"));
+    leave(url.href);
   });
 
-  window.addEventListener("pointermove", (event) => {
-    pointer.x = event.clientX / innerWidth - .5;
-    pointer.y = event.clientY / innerHeight - .5;
-  }, { passive: true });
-
-  if (reduced) {
-    finish();
-  } else {
-    setHole(-1);
-    start();
-    const low = Math.min(innerWidth, innerHeight) < 700 || (navigator.hardwareConcurrency ?? 8) <= 4;
-    const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 6000));
-    Promise.race([
-      import("./glass-ribbons.js").then(async ({ createGlassRibbons }) => {
-        const created = createGlassRibbons(canvas, { seed, low, word: currentWord, paper: getComputedStyle(html).getPropertyValue("--paper").trim() || "#f7f6f2" });
-        if (!created) throw new Error("webgl");
-        created.state.reveal = 0;
-        created.state.spin = saved?.spin ?? 0;
-        created.state.pointerX = pointer.x;
-        created.state.pointerY = pointer.y;
-        await created.compile();
-        return created;
-      }),
-      timeout,
-    ]).then((created) => {
-      scene = created;
-      glState = "ready";
-      // Première image rendue avant d'être montrée : elle se superpose exactement à la photo.
-      scene.render(clock);
-      requestAnimationFrame(() => canvas.classList.add("is-visible"));
-    }).catch((error) => {
-      console.warn("Écran de chargement sans WebGL :", error?.message);
-      glState = "failed";
-    });
-  }
+  arrive();
 }

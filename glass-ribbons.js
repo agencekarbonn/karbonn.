@@ -242,11 +242,11 @@ export function createGlassRibbons(canvas, { seed = (Math.random() * 2 ** 31) | 
     ctx.fillRect(0, 0, backdropCanvas.width, h);
     if (currentWord) {
       let size = h * .42;
-      ctx.font = `800 ${size}px "DM Sans", "Avenir Next", system-ui, sans-serif`;
+      ctx.font = `800 ${size}px "Excon", "Avenir Next", system-ui, sans-serif`;
       const fit = (backdropCanvas.width * .92) / ctx.measureText(currentWord).width;
       if (fit < 1) {
         size *= fit;
-        ctx.font = `800 ${size}px "DM Sans", "Avenir Next", system-ui, sans-serif`;
+        ctx.font = `800 ${size}px "Excon", "Avenir Next", system-ui, sans-serif`;
       }
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";

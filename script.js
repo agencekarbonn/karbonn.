@@ -209,7 +209,7 @@ window.addEventListener("pageshow", (event) => {
 });
 
 document.addEventListener("pointerdown", (event) => {
-  if (state.open && !event.target.closest(".nav, .talk, .quote")) setOpen(false);
+  if (state.open && !event.target.closest(".nav, .quote")) setOpen(false);
 });
 
 document.addEventListener("keydown", (event) => {
@@ -397,5 +397,12 @@ import("./liquid-indicator.js")
   .catch(() => {});
 
 import("./cta-wave.js")
-  .then(({ initCtaWave }) => initCtaWave([...nav.querySelectorAll(".nav__cta, .nav__sheet-cta")]))
+  .then(({ initCtaWave }) => initCtaWave([...nav.querySelectorAll(".nav__cta, .nav__sheet-cta"), ...document.querySelectorAll(".ab-cta")]))
   .catch(() => {});
+
+// Fond de l'accueil : kaléidoscope Liquid Glass (démarre à l'ouverture de l'écran de chargement).
+if (hero) {
+  import("./kaleidoscope.js")
+    .then(({ initKaleidoscope }) => initKaleidoscope(hero.closest(".page")))
+    .catch(() => {});
+}

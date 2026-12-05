@@ -1,63 +1,43 @@
-/* Page Services : scène liquide + assistant de projet */
+/* Page Services : conversation avec l'assistant Karbonn, bulles de verre liquide dans la fumée */
 
 import { APPWRITE } from "./appwrite-config.js";
-import {
-  SERVICES, answer, createBrief, estimate, hasBrief, interpretText, mergeBrief, nextQuestion, progress,
-} from "./services-engine.js";
+import { createBrief, estimate, mergeBrief } from "./services-engine.js";
+import { ask, createDialog, isComplete, nextTopic, respond } from "./services-dialog.js";
+import { DIALOG_I18N } from "./services-dialog-i18n.js";
 import { SERVICES_I18N } from "./services-i18n.js";
-import { createScene } from "./services-scene.js";
 
-for (const [code, strings] of Object.entries(SERVICES_I18N)) Object.assign(I18N[code], strings);
+for (const [code, strings] of Object.entries(SERVICES_I18N)) Object.assign(I18N[code], strings, DIALOG_I18N[code]);
 
 const root = document.querySelector(".svc");
-const $ = (selector) => root.querySelector(selector);
-const canvas = $(".svc__canvas");
-const planets = [...root.querySelectorAll(".svc__planet")];
-const stepEl = $(".svc__step");
-const questionEl = $(".svc__question");
-const replyEl = $(".svc__reply");
-const answersEl = $(".svc__answers");
-const composer = $(".svc__composer");
-const input = $(".svc__input");
-const backButton = $(".svc__back");
-const continueButton = $(".svc__continue");
-const resultEl = $(".svc__result");
-const badgeEl = $(".svc__badge");
-const lowEl = $(".svc__amount-low");
-const highEl = $(".svc__amount-high");
-const termsEl = $(".svc__terms");
-const verdictText = $(".svc__verdict-text");
-const verdictAlt = $(".svc__verdict-alt");
-const recapEl = $(".svc__recap");
-const ctaButton = $(".svc__cta");
-const ctaLabel = $(".svc__cta-label");
-const restartButton = $(".svc__restart");
+const canvas = root.querySelector(".svc__canvas");
+const thread = root.querySelector(".chat__thread");
+const chipsEl = root.querySelector(".chat__chips");
+const composer = root.querySelector(".chat__composer");
+const input = root.querySelector(".chat__input");
 
-const NAME_KEYS = { web: "svcWeb", ai: "svcAi", hosting: "svcHosting", uiux: "svcUiux", branding: "svcBranding", seo: "svcSeo" };
+// Libellé d'un service : svc + identifiant (web → svcWeb, social → svcSocial…).
+const nameKey = (id) => `svc${id[0].toUpperCase()}${id.slice(1)}`;
 const LOCALES = { fr: "fr-FR", en: "en-GB", de: "de-DE", es: "es-ES", pt: "pt-PT", it: "it-IT", zh: "zh-CN" };
-/* Position de chaque service autour du noyau : angle (degrés, sens trigonométrique) et rayon relatif */
-const SLOTS = { web: [158, 1], ai: [116, 1.04], hosting: [64, 1.04], uiux: [22, 1], branding: [200, .84], seo: [90, .6] };
 
 const finePointer = window.matchMedia("(pointer: fine)");
-const pad = (n) => String(n).padStart(2, "0");
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const still = () => reducedMotion.matches;
 const locale = () => LOCALES[currentLang] ?? "fr-FR";
 const has = (key) => I18N[currentLang][key] != null || I18N.fr[key] != null;
+const clamp = (value, max) => Math.max(-max, Math.min(max, value));
 
 let brief = createBrief();
 let history = [];
 // Phrases libres saisies par le visiteur, transmises à l'équipe avec la demande.
 let notes = [];
-let phase = "intro";
-let question = null;
+let stage = "intro";
 let result = null;
-let busy = false;
-let hovered = -1;
-let pulse = 0;
+let resultCard = null;
+let busy = true;
 
 /* ---------- Libellés ---------- */
 
-// Espace insécable classique : l'espace fine (U+202F) n'existe pas dans DM Sans.
+// Espace insécable classique pour garder un espacement lisible dans les montants.
 const money = (value) => new Intl.NumberFormat(locale(), { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(value).replace(/\u202f/g, "\u00a0");
 const listOf = (items) => (Intl.ListFormat ? new Intl.ListFormat(locale(), { type: "conjunction" }).format(items) : items.join(", "));
 const optionLabel = (field, value) => tr(`svcO_${field}_${value}`);
@@ -73,175 +53,297 @@ function rangeText(estimateLike) {
 }
 
 function describe(partial) {
-  const parts = (partial.services ?? []).map((id) => (partial.options?.[id] ? optionLabel(id, partial.options[id]) : tr(NAME_KEYS[id])));
+  const parts = (partial.services ?? []).map((id) => (partial.options?.[id] ? optionLabel(id, partial.options[id]) : tr(nameKey(id))));
   for (const field of ["scale", "timeline", "budget"]) if (partial[field]) parts.push(optionLabel(field, partial[field]));
   return listOf(parts);
 }
 
-/* ---------- Texte animé mot à mot ---------- */
-
 function words(text) {
-  if (window.Intl?.Segmenter) {
-    return [...new Intl.Segmenter(currentLang, { granularity: "word" }).segment(text)].map((part) => part.segment);
-  }
+  if (window.Intl?.Segmenter) return [...new Intl.Segmenter(currentLang, { granularity: "word" }).segment(text)].map((part) => part.segment);
   return text.split(/(\s+)/);
 }
 
-function setAnimatedText(element, text, animate = true) {
-  element.replaceChildren();
-  element.setAttribute("aria-label", text);
+/* ---------- Bulles : le HTML porte le texte, la scène dessine le verre ---------- */
+
+let scene = null;
+let bubbles = [];
+// Bulles traduisibles : contenu → fonction qui produit le texte dans la langue courante.
+const labels = new Map();
+
+function fillText(body, text) {
+  const spoken = document.createElement("span");
+  spoken.className = "sr-only";
+  spoken.textContent = text;
+  const visual = document.createElement("span");
+  visual.className = "msg__text";
+  visual.setAttribute("aria-hidden", "true");
   words(text).forEach((word, i) => {
-    if (/^\s+$/.test(word)) return element.append(word);
-    const outer = document.createElement("span");
-    outer.className = "svc__word";
-    outer.setAttribute("aria-hidden", "true");
-    const inner = document.createElement("span");
-    inner.textContent = word;
-    inner.style.setProperty("--w", i);
-    outer.append(inner);
-    element.append(outer);
+    if (/^\s+$/.test(word)) return visual.append(word);
+    const span = document.createElement("span");
+    span.className = "msg__word";
+    span.style.setProperty("--w", Math.min(i, 60));
+    span.textContent = word;
+    visual.append(span);
   });
-  element.classList.toggle("is-revealing", animate && !reducedMotion.matches);
-  if (animate) {
-    element.classList.remove("is-revealed");
-    requestAnimationFrame(() => requestAnimationFrame(() => element.classList.add("is-revealed")));
+  body.replaceChildren(spoken, visual);
+}
+
+function typingDots() {
+  const wrap = document.createElement("span");
+  wrap.className = "msg__dots";
+  const spoken = document.createElement("span");
+  spoken.className = "sr-only";
+  spoken.textContent = tr("svcTyping");
+  wrap.append(spoken);
+  for (let i = 0; i < 3; i++) {
+    const dot = document.createElement("span");
+    dot.setAttribute("aria-hidden", "true");
+    wrap.append(dot);
+  }
+  return wrap;
+}
+
+const rectOf = (el) => {
+  const r = el.getBoundingClientRect();
+  return { x: r.left, y: r.top, w: r.width, h: r.height };
+};
+
+// Suggestion touchée : la bulle du visiteur en jaillit.
+let launchRect = null;
+
+// Point de départ : les bulles de l'assistant naissent de la fumée du bord gauche,
+// celles du visiteur se détachent de la suggestion touchée, sinon de la barre de saisie.
+function originFor(role, goal) {
+  if (role === "user" && launchRect) {
+    const from = launchRect;
+    launchRect = null;
+    return from;
+  }
+  if (role === "user") {
+    const c = rectOf(composer);
+    return { x: c.x + c.w - Math.min(goal.w, 120), y: c.y, w: Math.min(goal.w, 120), h: c.h };
+  }
+  return { x: -70, y: goal.y + goal.h / 2 - 22, w: 44, h: 44 };
+}
+
+function settle(msg) {
+  requestAnimationFrame(() => requestAnimationFrame(() => msg.classList.add("is-in")));
+}
+
+function addMessage(role, content, type) {
+  const msg = document.createElement("div");
+  msg.className = `msg msg--${role}`;
+  const body = document.createElement("div");
+  body.className = "msg__body";
+  body.append(content);
+  msg.append(body);
+  thread.append(msg);
+  pinned = true;
+  if (role === "user") root.classList.remove("is-opening");
+  if (!scene) {
+    settle(msg);
+    return msg;
+  }
+  const goal = rectOf(body);
+  const from = originFor(role, goal);
+  track(body, msg, role, type, from);
+  if (role === "user") {
+    scene.splat(from.x + from.w / 2, innerHeight, 0, -520, 0.6, 0.01);
+    impulse.y += 0.01;
   } else {
-    element.classList.add("is-revealed");
+    scene.splat(0, goal.y + goal.h / 2, 480, 0, 0.7, 0.012);
+    impulse.x += 0.012;
   }
+  return msg;
 }
 
-function reply(text) {
-  replyEl.textContent = text;
-  replyEl.classList.remove("is-new");
-  void replyEl.offsetWidth;
-  replyEl.classList.add("is-new");
-}
-
-/* ---------- Rendu du dialogue ---------- */
-
-function setPhase(next) {
-  const dialog = $(".svc__dialog");
-  if (next !== phase && (next === "chat" || (next === "explore" && phase !== "intro")) && !reducedMotion.matches) {
-    dialog.animate([{ opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0)" }], { duration: 700, easing: "ease-out" });
-  }
-  phase = next;
-  root.dataset.phase = next;
-  resultEl.hidden = next !== "result";
-  $(".svc__dialog").inert = next === "result";
-  planets.forEach((planet) => { planet.tabIndex = next === "explore" ? 0 : -1; });
-  measureLabels();
-}
-
-function syncPlanets() {
-  planets.forEach((planet) => {
-    const picked = brief.services.includes(planet.dataset.service);
-    planet.classList.toggle("is-picked", picked);
-    planet.setAttribute("aria-pressed", String(picked));
+function track(el, msg, role, type, from) {
+  bubbles.push({
+    el, msg, role, type, born: performance.now(), ...from,
+    v: { x: 0, y: 0, w: 0, h: 0 }, trail: { x: 0, y: 0 }, alpha: 0, seed: Math.random() * 100, leaving: null, settled: false,
   });
-  continueButton.disabled = !brief.services.length;
 }
 
-function renderExplore(animate = true) {
-  requestAnimationFrame(measureLabels);
-  const { total } = progress(brief);
-  stepEl.textContent = `${pad(1)} / ${pad(Math.max(total, 3))}`;
-  setAnimatedText(questionEl, tr("svcQ_services"), animate);
-  answersEl.replaceChildren();
-  if (animate || !replyEl.textContent) reply(tr("svcHint"));
-  backButton.hidden = true;
-  continueButton.hidden = false;
-  syncPlanets();
+// La bulle « écrit… » se transforme en message : le verre s'étire jusqu'à sa nouvelle taille.
+function morph(msg, type) {
+  msg.classList.remove("is-in", "is-typing");
+  const bubble = bubbles.find((b) => b.msg === msg);
+  if (!bubble) return settle(msg);
+  bubble.type = type;
+  bubble.settled = false;
+  bubble.born = performance.now() - 250;
 }
 
-function renderChat(animate = true) {
-  question = nextQuestion(brief);
-  if (!question) return showResult();
-  const { done, total } = progress(brief);
-  stepEl.textContent = `${pad(done + 1)} / ${pad(total)}`;
-  const field = question.service ?? question.id;
-  setAnimatedText(questionEl, tr(`svcQ_${field}`), animate);
-  backButton.hidden = false;
-  continueButton.hidden = true;
-
-  const current = question.service ? brief.options[question.service] : brief[question.id];
-  answersEl.replaceChildren(...question.options.map((value, i) => {
-    const chip = document.createElement("button");
-    chip.type = "button";
-    chip.className = "svc__chip";
-    chip.style.setProperty("--i", i);
-    chip.setAttribute("aria-pressed", String(current === value));
-    const label = document.createElement("span");
-    label.className = "svc__chip-label";
-    label.textContent = optionLabel(field, value);
-    chip.append(label);
-    if (has(`svcH_${field}_${value}`)) {
-      const hint = document.createElement("span");
-      hint.className = "svc__chip-hint";
-      hint.textContent = tr(`svcH_${field}_${value}`);
-      chip.append(hint);
-    }
-    chip.addEventListener("click", () => choose(value, chip));
-    return chip;
-  }));
-  answersEl.classList.toggle("is-compact", question.options.length > 4);
-  answersEl.classList.remove("is-in");
-  requestAnimationFrame(() => requestAnimationFrame(() => answersEl.classList.add("is-in")));
-}
-
-function render(animate = true) {
-  if (phase === "explore" || phase === "intro") renderExplore(animate);
-  else if (phase === "chat") renderChat(animate);
-  else fillResult(false);
-}
-
-async function choose(value, chip) {
-  if (busy || !question) return;
-  busy = true;
-  chip.setAttribute("aria-pressed", "true");
-  chip.classList.add("is-chosen");
-  pulse = .7;
-  history.push({ brief, phase });
-  brief = answer(brief, question, value);
-  replyEl.textContent = "";
-  await delay(reducedMotion.matches ? 0 : 340);
-  busy = false;
-  renderChat();
-  focusFirstChip();
-}
-
-function focusFirstChip() {
-  if (!finePointer.matches) return;
-  answersEl.querySelector("[aria-pressed='true'], .svc__chip")?.focus({ preventScroll: true });
-}
-
-function goChat() {
-  if (!brief.services.length) {
-    shake(continueButton);
-    return;
+// Le verre repart se dissoudre dans la fumée du bord, puis l'élément est retiré.
+function untrack(msg, done) {
+  msg.classList.add("is-leaving");
+  const bubble = bubbles.find((b) => b.msg === msg);
+  if (bubble) {
+    const out = bubble.role === "user" ? innerWidth + 40 : -90;
+    bubble.leaving = { x: out, y: bubble.y + bubble.h / 2 - 20, w: 40, h: 40 };
+    scene?.splat(bubble.role === "user" ? innerWidth : 0, bubble.y + bubble.h / 2, bubble.role === "user" ? 260 : -260, 0, 0, 0.01);
   }
-  history.push({ brief, phase: "explore" });
-  setPhase("chat");
-  renderChat();
-  focusFirstChip();
+  setTimeout(() => {
+    bubbles = bubbles.filter((b) => b.msg !== msg);
+    done();
+  }, still() ? 0 : 650);
+}
+
+function removeMessage(msg) {
+  if (msg.classList.contains("is-leaving")) return;
+  untrack(msg, () => {
+    labels.delete(msg.firstElementChild);
+    msg.remove();
+  });
+}
+
+/*
+ * Le fil reste collé au dernier message : chaque nouveau message, une bulle qui grandit ou les
+ * suggestions qui réduisent la hauteur du fil le font redescendre en douceur. Si le visiteur
+ * remonte lire l'historique, on le laisse faire jusqu'au prochain message.
+ */
+let pinned = true;
+let touchY = 0;
+
+function follow() {
+  if (pinned) {
+    const max = thread.scrollHeight - thread.clientHeight;
+    const gap = max - thread.scrollTop;
+    if (Math.abs(gap) > 0.5) thread.scrollTop = still() ? max : thread.scrollTop + gap * 0.18 + Math.sign(gap) * 0.5;
+  }
+  requestAnimationFrame(follow);
+}
+
+const nearBottom = () => thread.scrollHeight - thread.clientHeight - thread.scrollTop < 40;
+thread.addEventListener("wheel", (event) => { pinned = event.deltaY > 0 && nearBottom(); }, { passive: true });
+thread.addEventListener("touchstart", (event) => { touchY = event.touches[0].clientY; }, { passive: true });
+thread.addEventListener("touchmove", (event) => { pinned = event.touches[0].clientY < touchY && nearBottom(); }, { passive: true });
+requestAnimationFrame(follow);
+
+const liveMessages = () => [...thread.children].filter((msg) => !msg.classList.contains("is-leaving"));
+
+/* ---------- Dialogue ---------- */
+
+// Fil de la conversation, transmis à l'IA distante quand elle est configurée.
+let transcript = [];
+let dialog = createDialog();
+let topic = null;
+let suggestions = [];
+let acks = 0;
+// Le visiteur a demandé à écrire sa propre réponse plutôt que de toucher une suggestion.
+let writing = false;
+
+const ackOf = (i) => {
+  const list = tr("dlgAcks").split("|");
+  return list[i % list.length];
+};
+
+function userSay(source) {
+  const text = typeof source === "function" ? source() : source;
+  const msg = addMessage("user", document.createElement("span"), 1);
+  fillText(msg.firstElementChild, text);
+  if (typeof source === "function") labels.set(msg.firstElementChild, source);
+  transcript.push({ role: "user", text });
+}
+
+// source : fonction qui renvoie le texte, ou promesse d'une telle fonction (réponse en cours de calcul).
+async function botSay(source) {
+  const msg = addMessage("bot", typingDots(), 3);
+  msg.classList.add("is-typing");
+  const started = performance.now();
+  const textOf = typeof source === "function" ? source : await source;
+  const text = textOf();
+  const pause = still() ? 0 : Math.min(1500, 480 + text.length * 13) - (performance.now() - started);
+  await delay(Math.max(0, pause));
+  fillText(msg.firstElementChild, text);
+  labels.set(msg.firstElementChild, textOf);
+  morph(msg, 0);
+  transcript.push({ role: "assistant", text });
+  await delay(still() ? 0 : 260);
+  return msg;
+}
+
+async function speak(source) {
+  busy = true;
+  setChips([]);
+  await botSay(source);
+  busy = false;
+}
+
+function snapshot() {
+  history.push({ brief, stage, result, dialog, topic, suggestions, notes: [...notes], count: liveMessages().length, said: transcript.length });
+}
+
+async function start() {
+  stage = "intro";
+  busy = true;
+  await botSay(() => tr("svcIntro"));
+  await speak(() => tr("svcQ_services"));
+  stage = "talk";
+  renderChips();
+}
+
+// Question suivante, choisie selon ce que l'on sait déjà ; ack : accusé de réception en tête de bulle.
+async function askNext(ack = null) {
+  suggestions = [];
+  writing = false;
+  if (isComplete(brief, dialog)) return showResult();
+  const next = nextTopic(brief, dialog);
+  topic = next;
+  if (!next) {
+    stage = "talk";
+    await speak(() => tr("dlgVague"));
+    return renderChips();
+  }
+  dialog = ask(dialog, next);
+  await speak(() => (ack == null ? tr(next.ask) : `${ackOf(ack)} ${tr(next.ask)}`));
+  stage = "talk";
+  renderChips();
+}
+
+async function chooseChoice(index, from) {
+  if (busy || !topic) return;
+  snapshot();
+  launchRect = from;
+  const choice = topic.choices(brief)[index];
+  userSay(() => tr(choice.label));
+  brief = mergeBrief(brief, choice.apply);
+  await askNext(acks++);
 }
 
 function back() {
+  if (busy) return;
   const previous = history.pop();
-  if (!previous || busy) return;
-  brief = previous.brief;
-  setPhase(previous.phase);
-  render();
-  syncPlanets();
+  if (!previous) return;
+  ({ brief, stage, result, dialog, topic, suggestions } = previous);
+  notes = previous.notes;
+  writing = false;
+  if (stage !== "result") hidePanel();
+  transcript = transcript.slice(0, previous.said);
+  liveMessages().slice(previous.count).forEach(removeMessage);
+  if (resultCard && !resultCard.isConnected) resultCard = null;
+  renderChips();
 }
 
-function restart() {
+async function restart() {
+  if (busy) return;
+  busy = true;
+  setChips([]);
+  hidePanel();
+  root.classList.add("is-opening");
+  const all = liveMessages();
+  all.reverse().forEach((msg, i) => setTimeout(() => removeMessage(msg), still() ? 0 : i * 45));
+  await delay(still() ? 0 : 700 + all.length * 45);
   brief = createBrief();
   history = [];
   notes = [];
+  transcript = [];
+  dialog = createDialog();
+  topic = null;
+  suggestions = [];
   result = null;
-  input.value = "";
-  setPhase("explore");
-  render();
+  resultCard = null;
+  await start();
 }
 
 function shake(element) {
@@ -251,43 +353,82 @@ function shake(element) {
   );
 }
 
-/* ---------- Services autour de la sphère ---------- */
+/* ---------- Suggestions de réponse ---------- */
 
-planets.forEach((planet, index) => {
-  planet.addEventListener("click", () => {
-    if (phase !== "explore") return;
-    const id = planet.dataset.service;
-    const picked = brief.services.includes(id);
-    brief = answer(brief, { id: "services" }, picked ? brief.services.filter((s) => s !== id) : [...brief.services, id]);
-    if (!picked) {
-      pulse = 1;
-    }
-    syncPlanets();
-  });
-  planet.addEventListener("pointerenter", () => {
-    hovered = index;
-  });
-  planet.addEventListener("pointerleave", () => { if (hovered === index) hovered = -1; });
-  planet.addEventListener("focus", () => { hovered = index; });
-  planet.addEventListener("blur", () => { if (hovered === index) hovered = -1; });
-});
+function chip(label, onClick, { hint = "", variant = "" } = {}) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = `chat__chip${variant ? ` chat__chip--${variant}` : ""}`;
+  const name = document.createElement("span");
+  name.className = "chat__chip-label";
+  name.textContent = label;
+  button.append(name);
+  if (hint) {
+    const small = document.createElement("span");
+    small.className = "chat__chip-hint";
+    small.textContent = hint;
+    button.append(small);
+  }
+  button.addEventListener("click", () => onClick(rectOf(button)));
+  return button;
+}
 
-continueButton.addEventListener("click", goChat);
-backButton.addEventListener("click", back);
-restartButton.addEventListener("click", restart);
+function setChips(list) {
+  chipsEl.classList.remove("is-in");
+  list.forEach((button, i) => button.style.setProperty("--i", i));
+  chipsEl.replaceChildren(...list);
+  if (list.length) requestAnimationFrame(() => requestAnimationFrame(() => chipsEl.classList.add("is-in")));
+}
 
-/* ---------- Texte libre : IA gratuite si configurée, sinon parseur local ---------- */
+// Réponses fermées proposées : la barre de saisie s'efface (un bouton permet de la rappeler).
+function setComposer(open) {
+  root.classList.toggle("is-composer-hidden", !open);
+  composer.inert = !open;
+  if (!open && document.activeElement === input) input.blur();
+}
 
-async function interpretRemote(text) {
+function openWriting() {
+  writing = true;
+  renderChips();
+  input.focus({ preventScroll: true });
+}
+
+function renderChips() {
+  if (stage === "result" && result) {
+    renderResultActions();
+    setComposer(false);
+    return setChips([]);
+  }
+  if (busy) return setChips([]);
+  const list = [];
+  let closed = false;
+  if (stage === "talk" && suggestions.length) {
+    suggestions.forEach((text) => list.push(chip(text, (from) => send(text, from))));
+  } else if (stage === "talk" && topic) {
+    topic.choices(brief).forEach((choice, i) => {
+      list.push(chip(tr(choice.label), (from) => chooseChoice(i, from), { hint: has(choice.hint ?? "") ? tr(choice.hint) : "" }));
+    });
+    closed = !writing;
+    if (closed) list.push(chip(tr("dlgWrite"), openWriting, { variant: "write" }));
+  }
+  if (history.length) list.push(chip(tr("svcBack"), back, { variant: "back" }));
+  setComposer(!closed);
+  setChips(list);
+}
+
+/* ---------- Texte libre : vraie IA si la fonction est configurée, sinon conversation locale ---------- */
+
+async function talkRemote() {
+  if (!APPWRITE.briefFunctionId) return null;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
+  const timer = setTimeout(() => controller.abort(), 12000);
   try {
     const response = await fetch(`${APPWRITE.endpoint}/functions/${APPWRITE.briefFunctionId}/executions`, {
       method: "POST",
       signal: controller.signal,
       headers: { "content-type": "application/json", "x-appwrite-project": APPWRITE.projectId },
       body: JSON.stringify({
-        body: JSON.stringify({ text, lang: currentLang }),
+        body: JSON.stringify({ messages: transcript.slice(-16), brief, lang: currentLang }),
         async: false,
         path: "/",
         method: "POST",
@@ -297,7 +438,7 @@ async function interpretRemote(text) {
     if (!response.ok) return null;
     const execution = await response.json();
     const data = JSON.parse(execution.responseBody || "{}");
-    return data.status === "ok" ? data.brief : null;
+    return data.status === "ok" && data.reply ? data : null;
   } catch {
     return null;
   } finally {
@@ -305,152 +446,137 @@ async function interpretRemote(text) {
   }
 }
 
-async function interpret(text) {
-  const local = interpretText(text);
-  const remote = APPWRITE.briefFunctionId ? await interpretRemote(text) : null;
-  if (!remote || !hasBrief(remote)) return local;
-  const base = local.intent === "brief" ? local.partial : {};
-  return {
-    intent: "brief",
-    reply: remote.reply,
-    partial: {
-      ...base,
-      ...Object.fromEntries(Object.entries(remote).filter(([key, value]) => value != null && key !== "reply")),
-      services: [...new Set([...(base.services ?? []), ...remote.services])],
-      options: { ...base.options, ...remote.options },
-      outOfScope: Boolean(base.outOfScope || remote.outOfScope),
-    },
-  };
+const INTENT_REPLIES = { greeting: "dlgGreeting", thanks: "dlgThanks", price: "dlgPrice", help: "dlgHelp", vague: "dlgVague", unclear: "dlgUnclear" };
+
+// Réponse locale : ce que dit l'assistant, puis la suite (question suivante ou non).
+function understandLocally(text) {
+  const { brief: next, kind, added } = respond(brief, dialog, text);
+  brief = next;
+  if (kind !== "ok") return { say: () => tr(INTENT_REPLIES[kind]), then: kind === "unclear" || !topic ? "stay" : "ask" };
+  notes = [...notes, text].slice(-5);
+  const ack = acks++;
+  if (added?.services.length) return { say: () => `${ackOf(ack)} ${tr("dlgNoted", { list: describe(added) })}`, then: "ask" };
+  return { say: null, then: "ask", ack };
 }
 
-const INTENT_REPLIES = { greeting: "svcGreeting", thanks: "svcThanks", price: "svcPriceInfo", help: "svcHelp", unknown: "svcUnknown" };
-const quoteOf = (text) => (text.length > 48 ? `${text.slice(0, 46).trim()}…` : text);
-
-composer.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (busy) return;
-  const text = input.value.trim();
-  if (!text) {
-    if (phase === "explore") goChat();
-    else shake(composer);
-    return;
-  }
-
+async function send(text, from = null) {
+  if (busy) return shake(composer);
+  snapshot();
+  launchRect = from;
+  userSay(text);
   busy = true;
+  setChips([]);
   root.classList.add("is-thinking");
-  composer.classList.add("is-loading");
-  reply(tr("svcThinking"));
-  const started = performance.now();
-  const { intent, partial, reply: aiReply } = await interpret(text);
-  if (intent === "brief" || intent === "guess") notes = [...notes, text].slice(-5);
-  await delay(Math.max(0, (reducedMotion.matches ? 0 : 700) - (performance.now() - started)));
-  busy = false;
+  const remote = await talkRemote();
+  if (remote) {
+    notes = [...notes, text].slice(-5);
+    brief = mergeBrief(brief, remote.brief ?? {});
+    suggestions = (remote.suggestions ?? []).slice(0, 4);
+    topic = null;
+    root.classList.remove("is-thinking");
+    await botSay(() => remote.reply);
+    busy = false;
+    if (remote.done && (brief.services.length || brief.outOfScope)) return showResult();
+    stage = "talk";
+    return renderChips();
+  }
+  const outcome = understandLocally(text);
   root.classList.remove("is-thinking");
-  composer.classList.remove("is-loading");
+  busy = false;
+  if (outcome.say) await speak(outcome.say);
+  if (outcome.then === "ask") return askNext(outcome.say ? null : outcome.ack);
+  renderChips();
+}
 
-  // Conversation (bonjour, prix, aide…) : une réponse, sans toucher au brief.
-  if (INTENT_REPLIES[intent]) {
-    reply(tr(INTENT_REPLIES[intent]));
-    input.value = "";
-    if (intent === "unknown") shake(composer);
-    return;
-  }
-
-  const merged = mergeBrief(brief, partial);
-  const added = merged.services.filter((id) => !brief.services.includes(id));
-  history.push({ brief, phase });
-  brief = merged;
+composer.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const text = input.value.trim();
+  if (!text) return shake(composer);
+  if (busy) return shake(composer);
   input.value = "";
-  pulse = 1;
-  syncPlanets();
-
-  // Proposition par défaut : on laisse le visiteur ajuster avant de continuer.
-  if (intent === "guess") {
-    reply(tr("svcGuess", { text: quoteOf(text) }));
-    return;
-  }
-
-  reply(aiReply || tr("svcUnderstood", { list: describe(partial) || listOf(brief.services.map((id) => tr(NAME_KEYS[id]))) }));
-  if (phase === "explore") {
-    if (!brief.services.length && !brief.outOfScope) return;
-    await delay(reducedMotion.matches ? 0 : 1100);
-    if (brief.outOfScope) {
-      setPhase("chat");
-      return showResult();
-    }
-    history.push({ brief, phase: "explore" });
-    setPhase("chat");
-  }
-  renderChat();
+  send(text);
 });
 
-/* ---------- Résultat ---------- */
+/* ---------- Estimation ---------- */
+
+const panelEl = root.querySelector(".svc-result");
+const panelGlass = root.querySelector(".svc-result__panel");
+const panelBody = root.querySelector(".svc-result__body");
+
+// Deux colonnes : le montant à gauche, le récapitulatif et les actions à droite.
+function buildResult() {
+  const card = document.createElement("div");
+  card.className = "res";
+  const columns = { main: ["badge", "amount", "terms", "verdict", "alt"], side: ["recap", "note", "actions"] };
+  for (const [column, names] of Object.entries(columns)) {
+    const wrap = document.createElement("div");
+    wrap.className = `res__${column}`;
+    for (const name of names) {
+      const el = document.createElement(name === "recap" ? "dl" : name === "actions" ? "div" : "p");
+      el.className = `res__${name}`;
+      wrap.append(el);
+    }
+    card.append(wrap);
+  }
+  return card;
+}
+
+function renderResultActions() {
+  const actions = resultCard?.querySelector(".res__actions");
+  if (!actions) return;
+  const button = (label, onClick, variant) => {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = `res__action${variant ? ` res__action--${variant}` : ""}`;
+    el.textContent = label;
+    el.addEventListener("click", onClick);
+    return el;
+  };
+  actions.replaceChildren(
+    button(tr(result.feasible ? "svcResCta" : "svcResTalk"), openRequest, "primary"),
+    ...(history.length ? [button(tr("dlgEdit"), back)] : []),
+    button(tr("svcRestart"), restart, "quiet"),
+  );
+}
+
+// L'estimation s'ouvre en plein écran : le verre jaillit de la dernière bulle et s'étire.
+function showPanel() {
+  panelEl.hidden = false;
+  panelEl.classList.remove("is-in", "is-leaving");
+  root.classList.add("is-result");
+  if (!scene) return settle(panelEl);
+  const last = liveMessages().at(-1)?.firstElementChild;
+  track(panelGlass, panelEl, "bot", 4, last ? rectOf(last) : { x: -70, y: innerHeight / 2, w: 44, h: 44 });
+}
+
+function hidePanel() {
+  if (panelEl.hidden || panelEl.classList.contains("is-leaving")) return;
+  root.classList.remove("is-result");
+  untrack(panelEl, () => {
+    panelEl.hidden = true;
+    panelEl.classList.remove("is-leaving", "is-in");
+    panelBody.replaceChildren();
+    resultCard = null;
+  });
+}
 
 function countUp(element, value, format) {
-  if (reducedMotion.matches) {
+  if (still()) {
     element.textContent = format(value);
     return;
   }
-  const start = performance.now();
-  const duration = 1500;
-  const step = (now) => {
-    const k = Math.min(1, (now - start) / duration);
+  const begin = performance.now();
+  const tick = (now) => {
+    const k = Math.min(1, (now - begin) / 1500);
     const eased = 1 - 2 ** (-10 * k);
     element.textContent = format(k === 1 ? value : Math.round((value * eased) / 10) * 10);
-    if (k < 1 && phase === "result") requestAnimationFrame(step);
+    if (k < 1 && element.isConnected) requestAnimationFrame(tick);
   };
-  requestAnimationFrame(step);
+  requestAnimationFrame(tick);
 }
 
-function fillResult(animate) {
-  if (!result) return;
-  const scope = result.reasons.includes("scope");
-  const monthlyOnly = !result.low && result.monthlyLow;
-  badgeEl.textContent = tr(result.feasible ? "svcResFeasible" : "svcResNotFeasible");
-  resultEl.classList.toggle("is-unfeasible", !result.feasible);
-  resultEl.classList.toggle("is-scope", scope);
-
-  const low = monthlyOnly ? result.monthlyLow : result.low;
-  const high = monthlyOnly ? result.monthlyHigh : result.high;
-  if (scope) {
-    lowEl.textContent = "";
-    highEl.textContent = "";
-  } else if (animate) {
-    countUp(lowEl, low, money);
-    countUp(highEl, high, (value) => `– ${money(value)}`);
-  } else {
-    lowEl.textContent = money(low);
-    highEl.textContent = `– ${money(high)}`;
-  }
-
-  const terms = scope ? [] : [tr("svcResTax"), monthlyOnly ? tr("svcResPerMonth") : weeksText(result)];
-  termsEl.replaceChildren(terms.join(" · "));
-  if (!scope && !monthlyOnly && result.monthlyLow) {
-    const monthly = document.createElement("span");
-    monthly.className = "svc__monthly";
-    monthly.textContent = tr("svcResMonthly", { min: money(result.monthlyLow), max: money(result.monthlyHigh) });
-    termsEl.append(monthly);
-  }
-
-  verdictText.textContent = result.feasible ? "" : result.reasons.map((reason) => tr(`svcReason_${reason}`)).join(" ");
-  verdictText.hidden = result.feasible;
-  recapEl.replaceChildren(...recapRows().flatMap(([label, value]) => {
-    const dt = document.createElement("dt");
-    const dd = document.createElement("dd");
-    dt.textContent = label;
-    dd.textContent = value;
-    return [dt, dd];
-  }));
-  verdictAlt.textContent = result.alternative
-    ? tr(`svcAlt_${result.alternative.kind}`, { range: rangeText(result.alternative), weeks: weeksText(result.alternative) })
-    : "";
-  verdictAlt.hidden = !result.alternative;
-  ctaLabel.textContent = tr(result.feasible ? "svcResCta" : "svcResTalk");
-}
-
-/* Récapitulatif structuré : une ligne par service, puis les paramètres du projet */
 function recapRows() {
-  const rows = brief.services.map((id) => [tr(NAME_KEYS[id]), brief.options[id] ? optionLabel(id, brief.options[id]) : "—"]);
+  const rows = brief.services.map((id) => [tr(nameKey(id)), brief.options[id] ? optionLabel(id, brief.options[id]) : "—"]);
   for (const [field, key] of [["scale", "svcSumScale"], ["timeline", "svcSumTimeline"], ["budget", "svcSumBudget"]]) {
     if (brief[field]) rows.push([tr(key), optionLabel(field, brief[field])]);
   }
@@ -458,15 +584,81 @@ function recapRows() {
   return rows;
 }
 
-function showResult() {
-  result = estimate(brief);
-  setPhase("result");
-  fillResult(true);
-  pulse = 1;
-  if (finePointer.matches) ctaButton.focus({ preventScroll: true });
+function fillResult(card, animate) {
+  const $ = (name) => card.querySelector(`.res__${name}`);
+  const scope = result.reasons.includes("scope");
+  const monthlyOnly = !result.low && result.monthlyLow;
+  card.classList.toggle("is-unfeasible", !result.feasible);
+  $("badge").textContent = tr(result.feasible ? "svcResFeasible" : "svcResNotFeasible");
+
+  const amount = $("amount");
+  amount.hidden = scope;
+  if (!scope) {
+    const low = document.createElement("span");
+    const high = document.createElement("span");
+    high.className = "res__high";
+    amount.replaceChildren(low, " ", high);
+    const lowValue = monthlyOnly ? result.monthlyLow : result.low;
+    const highValue = monthlyOnly ? result.monthlyHigh : result.high;
+    if (animate) {
+      countUp(low, lowValue, money);
+      countUp(high, highValue, (value) => `– ${money(value)}`);
+    } else {
+      low.textContent = money(lowValue);
+      high.textContent = `– ${money(highValue)}`;
+    }
+  }
+
+  const terms = $("terms");
+  terms.replaceChildren(scope ? "" : [tr("svcResTax"), monthlyOnly ? tr("svcResPerMonth") : weeksText(result)].join(" · "));
+  if (!scope && !monthlyOnly && result.monthlyLow) {
+    const monthly = document.createElement("span");
+    monthly.className = "res__monthly";
+    monthly.textContent = tr("svcResMonthly", { min: money(result.monthlyLow), max: money(result.monthlyHigh) });
+    terms.append(monthly);
+  }
+  terms.hidden = scope;
+
+  $("verdict").textContent = result.feasible ? "" : result.reasons.map((reason) => tr(`svcReason_${reason}`)).join(" ");
+  $("verdict").hidden = result.feasible;
+  $("alt").textContent = result.alternative
+    ? tr(`svcAlt_${result.alternative.kind}`, { range: rangeText(result.alternative), weeks: weeksText(result.alternative) })
+    : "";
+  $("alt").hidden = !result.alternative;
+  $("recap").replaceChildren(...recapRows().flatMap(([label, value]) => {
+    const dt = document.createElement("dt");
+    const dd = document.createElement("dd");
+    dt.textContent = label;
+    dd.textContent = value;
+    return [dt, dd];
+  }));
+  $("note").textContent = tr("svcResNote");
 }
 
-ctaButton.addEventListener("click", openRequest);
+async function showResult() {
+  result = estimate(brief);
+  stage = "result";
+  topic = null;
+  suggestions = [];
+  const recap = describe(brief);
+  await speak(() => (recap ? tr("dlgRecap", { list: describe(brief) }) : tr("svcResIntro")));
+  busy = true;
+  resultCard = buildResult();
+  panelBody.replaceChildren(resultCard);
+  fillResult(resultCard, true);
+  showPanel();
+  if (scene) {
+    // L'estimation arrive : la fumée des quatre bords s'élance vers le centre.
+    for (const [x, y, vx, vy] of [[0, innerHeight * .3, 1, .4], [innerWidth, innerHeight * .7, -1, -.4], [innerWidth * .3, innerHeight, .3, -1], [innerWidth * .7, 0, -.3, 1]]) {
+      scene.splat(x, y, vx * 800, vy * 800, 0.9, 0.016);
+    }
+    zoomPulse = 1;
+  }
+  await delay(still() ? 0 : 500);
+  busy = false;
+  renderChips();
+  if (finePointer.matches) resultCard.querySelector(".res__action")?.focus({ preventScroll: true });
+}
 
 /* ---------- Demande de devis ---------- */
 
@@ -489,11 +681,11 @@ function requestRecap() {
   return parts.filter(Boolean).join(" · ");
 }
 
-function setFieldError(input, message) {
-  const field = input.closest(".field");
-  field.classList.toggle("has-error", Boolean(message));
-  field.querySelector(".field__error").textContent = message;
-  input.setAttribute("aria-invalid", String(Boolean(message)));
+function setFieldError(field, message) {
+  const wrap = field.closest(".field");
+  wrap.classList.toggle("has-error", Boolean(message));
+  wrap.querySelector(".field__error").textContent = message;
+  field.setAttribute("aria-invalid", String(Boolean(message)));
 }
 
 function showRequestStep(name) {
@@ -505,7 +697,7 @@ function openRequest() {
   showRequestStep("form");
   request.querySelector(".svc-request__recap").textContent = requestRecap();
   requestError.textContent = "";
-  [emailInput, phoneInput].forEach((input) => setFieldError(input, ""));
+  [emailInput, phoneInput].forEach((field) => setFieldError(field, ""));
   request.showModal();
   requestAnimationFrame(() => request.classList.add("is-open"));
   emailInput.focus({ preventScroll: true });
@@ -514,7 +706,7 @@ function openRequest() {
 function closeRequest() {
   if (!request.open) return;
   request.classList.remove("is-open");
-  setTimeout(() => request.close(), reducedMotion.matches ? 0 : 300);
+  setTimeout(() => request.close(), still() ? 0 : 300);
 }
 
 request.querySelector(".svc-request__close").addEventListener("click", closeRequest);
@@ -584,151 +776,85 @@ requestForm.addEventListener("submit", async (event) => {
   }
 });
 
-/* ---------- Scène : noyau, gouttes, étiquettes ---------- */
+/* ---------- Scène : fumée, verre et flou ---------- */
 
-const scene = createScene(canvas, {
-  accent: getComputedStyle(document.documentElement).getPropertyValue("--accent"),
-  soft: getComputedStyle(document.documentElement).getPropertyValue("--accent-soft"),
-  ink: "#000000",
-});
-root.classList.toggle("has-webgl", Boolean(scene));
-
-const live = {
-  core: { x: innerWidth / 2, y: innerHeight * .43, r: 0 },
-  drops: SERVICES.map(() => ({ x: innerWidth / 2, y: innerHeight * .43, r: 0, tint: 0 })),
-  mouse: { x: innerWidth / 2, y: innerHeight / 2, r: 0 },
-  wave: 0, lines: 0, mood: 0,
-};
 const pointer = { x: innerWidth / 2, y: innerHeight / 2, inside: false };
-let labelSizes = [];
-let dialogHeight = 0;
-
-function measureLabels() {
-  labelSizes = planets.map((planet) => ({ w: planet.offsetWidth, h: planet.offsetHeight }));
-  dialogHeight = $(".svc__dialog").offsetHeight;
-}
-
-function coreTarget() {
-  const w = innerWidth;
-  const h = innerHeight;
-  const m = Math.min(w, h);
-  const wide = w >= 900;
-  if (phase === "chat") return wide ? { x: w * .28, y: h * .5, r: m * .15 } : { x: w / 2, y: 92 + m * .12, r: m * .12 };
-  if (phase === "result") {
-    if (wide) return { x: w * .36, y: h * .47, r: Math.min(h * .3, w * .2) };
-    const r = Math.min(w * .36, h * .2);
-    return { x: w / 2, y: Math.max(h * .28, 96 + r), r };
-  }
-  // Exploration : le noyau reste au-dessus du dialogue, quelle que soit la hauteur d'écran.
-  const r = m * (wide ? .115 : .14);
-  const dialogTop = h - (w >= 1024 ? 132 : 112) - dialogHeight;
-  const y = Math.max(96 + r, Math.min(h * (wide ? .37 : .36), dialogTop - r - 36));
-  return { x: w / 2, y, r: phase === "intro" ? 0 : r };
-}
-
-function orbitRadii(core) {
-  const w = innerWidth;
-  const h = innerHeight;
-  // L'orbite haute ne doit pas monter jusqu'à l'en-tête (logo, langue, connexion).
-  const room = Math.max(core.r * 1.6, (core.y - 70) / 1.04);
-  return w >= 900 ? [Math.min(w * .34, 560), Math.min(h * .27, 260, room)] : [w * .36, Math.min(h * .2, room)];
-}
-
-function step(current, target, k, dt) {
-  const a = reducedMotion.matches ? 1 : 1 - Math.exp(-dt * k);
-  for (const key of Object.keys(target)) current[key] += (target[key] - current[key]) * a;
-}
-
+const impulse = { x: 0, y: 0 };
+let zoomPulse = 0;
+let introStart = 0;
+let focus = 0;
+let composerAlpha = 1;
+let threadAlpha = 1;
+let lastScroll = thread.scrollTop;
+let scrollSpeed = 0;
 let last = performance.now();
 let clock = 0;
 
+function stepBubble(b, dt, now) {
+  const goal = b.leaving ?? rectOf(b.el);
+  const age = now - b.born;
+  const soft = b.leaving || age < 1100;
+  // Ressort amorti : souple et gélatineux à la naissance, ferme ensuite pour suivre le défilement.
+  const k = b.leaving ? 80 : soft ? 150 : 600;
+  const c = 2 * Math.sqrt(k) * (soft ? 0.5 : 1);
+  for (const key of ["x", "y", "w", "h"]) {
+    b.v[key] += (k * (goal[key] - b[key]) - c * b.v[key]) * dt;
+    b[key] += b.v[key] * dt;
+  }
+  b.w = Math.max(b.w, 8);
+  b.h = Math.max(b.h, 8);
+  b.trail.x = clamp((b.v.x + b.v.w / 2) * 0.05, 170);
+  b.trail.y = clamp((b.v.y + b.v.h / 2) * 0.05, 170);
+  b.alpha += ((b.leaving ? 0 : 1) - b.alpha) * (1 - Math.exp(-dt * (b.leaving ? 5 : 9)));
+  const gap = Math.abs(goal.x - b.x) + Math.abs(goal.y - b.y) + Math.abs(goal.w - b.w) + Math.abs(goal.h - b.h);
+  if (!b.settled && !b.leaving && age > 360 && gap < 26) {
+    b.settled = true;
+    b.msg.classList.add("is-in");
+  }
+}
+
 function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000);
+  const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (!reducedMotion.matches) clock += dt;
-  const t = clock;
-  const core = coreTarget();
-  const [rx, ry] = orbitRadii(core);
-  const wide = innerWidth >= 900;
+  clock += dt;
 
-  step(live.core, core, 4.2, dt);
-  const c = live.core;
-  pulse = Math.max(0, pulse - dt * 1.4);
+  const top = thread.scrollTop;
+  scrollSpeed += ((top - lastScroll) / Math.max(dt, 1e-3) - scrollSpeed) * 0.3;
+  lastScroll = top;
+  const decay = Math.exp(-dt * 4);
+  impulse.x *= decay;
+  impulse.y *= decay;
+  zoomPulse *= Math.exp(-dt * 2.2);
+  focus += ((document.activeElement === input ? 1 : 0) - focus) * (1 - Math.exp(-dt * 8));
 
-  SERVICES.forEach((service, i) => {
-    const [deg, factor] = SLOTS[service.id];
-    const drift = Math.sin(t * .35 + i * 1.3) * 4;
-    const angle = ((deg + drift) * Math.PI) / 180;
-    const radius = factor * (1 + Math.sin(t * .5 + i * 1.7) * .02);
-    const offset = { x: Math.cos(angle) * rx * radius, y: -Math.sin(angle) * ry * radius };
-    const spread = Math.max(1, (core.r + 34) / Math.max(1, Math.hypot(offset.x, offset.y)));
-    const slot = { x: core.x + offset.x * spread, y: core.y + offset.y * spread };
-    const picked = brief.services.includes(service.id);
-    const base = service.tier === "main" ? 9 : 6;
-    let target;
+  const ease = 1 - Math.exp(-dt * 7);
+  composerAlpha += ((root.classList.contains("is-composer-hidden") ? 0 : 1) - composerAlpha) * ease;
+  threadAlpha += ((root.classList.contains("is-result") ? 0 : 1) - threadAlpha) * ease;
 
-    if (phase === "intro") target = { ...slot, r: 0 };
-    else if (phase === "explore") {
-      target = picked
-        ? { x: core.x + Math.cos(angle) * core.r * 1.02, y: core.y - Math.sin(angle) * core.r * 1.02, r: core.r * .34 }
-        : { ...slot, r: base + (hovered === i ? 8 : 0) };
-    } else if (picked) {
-      const spin = angle + t * (phase === "result" ? .25 : .5);
-      const distance = phase === "result" ? core.r * 1.16 : core.r * .62;
-      target = { x: core.x + Math.cos(spin) * distance, y: core.y - Math.sin(spin) * distance, r: phase === "result" ? 7 : core.r * .42 };
-    } else {
-      target = { x: core.x + Math.cos(angle) * rx * 2.2, y: core.y - Math.sin(angle) * ry * 2.2, r: 0 };
-    }
-    step(live.drops[i], target, picked ? 3.4 : 5.5, dt);
-    // Goutte claire (#CDF2FF) pour les services secondaires tant qu'ils orbitent.
-    step(live.drops[i], { tint: service.tier === "main" || picked ? 0 : 1 }, 5.5, dt);
+  const view = thread.getBoundingClientRect();
+  const list = [];
+  if (composerAlpha > 0.01) list.push({ ...rectOf(composer), vx: 0, vy: 0, alpha: composerAlpha, type: 2, radius: 999, seed: 3.1, focus });
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i];
+    stepBubble(b, dt, now);
+    const panel = b.msg === panelEl;
+    if (b.y > innerHeight || (!panel && b.y + b.h < view.top - 40)) continue;
+    // Fondu en haut du fil, comme le masque du texte ; le fil s'efface derrière l'estimation.
+    const fade = panel ? 1 : Math.min(1, Math.max(0, (b.y + b.h - view.top) / 70)) * threadAlpha;
+    if (b.alpha * fade < 0.01) continue;
+    list.push({ x: b.x, y: b.y, w: b.w, h: b.h, vx: b.trail.x, vy: b.trail.y, alpha: b.alpha * fade, type: b.type, radius: panel ? 40 : 24, seed: b.seed });
+  }
 
-    // Étiquette : ancrée sur l'orbite, orientée vers l'extérieur, gardée dans l'écran.
-    const size = labelSizes[i] ?? { w: 0, h: 0 };
-    const cos = Math.cos(angle);
-    const gap = 20;
-    let x = slot.x;
-    let y = slot.y;
-    const side = !wide || Math.abs(cos) < .3 ? "center" : cos > 0 ? "right" : "left";
-    if (planets[i].dataset.side !== side) planets[i].dataset.side = side;
-    if (side === "center") {
-      x -= size.w / 2;
-      y += Math.sin(angle) > 0 ? -size.h - gap : gap;
-      // Pas la place au-dessus (en-tête) : l'étiquette passe à droite de la goutte.
-      if (y < 84) {
-        x = slot.x + gap;
-        y = slot.y - size.h / 2;
-      }
-    } else {
-      x += cos > 0 ? gap : -size.w - gap;
-      y -= size.h / 2;
-    }
-    x = Math.min(Math.max(x, 16), innerWidth - size.w - 16);
-    y = Math.min(Math.max(y, 84), innerHeight - size.h - 16);
-    planets[i].style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-  });
-
-  const mouseOn = finePointer.matches && pointer.inside && !document.querySelector(".quote[open]");
-  step(live.mouse, { x: pointer.x, y: pointer.y, r: mouseOn ? 7 : 0 }, 11, dt);
-  step(live, {
-    wave: Math.max(root.classList.contains("is-thinking") ? 1 : 0, pulse),
-    lines: phase === "intro" ? 0 : phase === "chat" ? .6 : 1,
-    mood: phase === "result" && result && !result.feasible ? 1 : 0,
-  }, 3, dt);
-
-  root.style.setProperty("--cx", `${c.x}px`);
-  root.style.setProperty("--cy", `${c.y}px`);
-  root.style.setProperty("--cr", `${Math.max(c.r, 1)}px`);
-  root.style.setProperty("--wave", live.wave.toFixed(3));
-
-  scene?.render({
-    time: t,
-    core: c,
-    satellites: [...live.drops, live.mouse],
-    goo: Math.min(46, Math.max(24, c.r * .35)),
-    wave: live.wave,
-    lines: live.lines,
-    mood: live.mood,
+  const intro = introStart ? Math.min(1, (now - introStart) / 2600) : 0;
+  const thinking = root.classList.contains("is-thinking") || root.querySelector(".msg.is-typing") ? 1 : 0;
+  scene.render({
+    time: clock,
+    intro: 1 - (1 - intro) ** 3,
+    amp: 14 + 16 * thinking + 120 * (1 - intro) * (intro > 0 ? 1 : 0) + 60 * zoomPulse,
+    pointer: { ...pointer, inside: pointer.inside && finePointer.matches && !request.open },
+    bubbles: list,
+    vel: { x: impulse.x, y: impulse.y - clamp((scrollSpeed / innerHeight) * 0.035, 0.08) },
+    zoom: 0.2 + 0.9 * zoomPulse + 0.8 * (1 - intro),
   });
   requestAnimationFrame(frame);
 }
@@ -739,16 +865,21 @@ window.addEventListener("pointermove", (event) => {
   pointer.inside = true;
 }, { passive: true });
 document.documentElement.addEventListener("pointerleave", () => { pointer.inside = false; });
-window.addEventListener("resize", measureLabels);
+window.addEventListener("resize", () => scene?.resize());
 
 /* ---------- Langue ---------- */
 
 document.addEventListener("langchange", () => {
-  // En phase explore, l'indice doit être retraduit : on le vide pour forcer sa réécriture.
-  if (phase === "explore" || phase === "intro") replyEl.textContent = "";
-  render(false);
-  requestAnimationFrame(measureLabels);
-  if (request.open) {
+  for (const [body, textOf] of labels) {
+    if (body.isConnected) fillText(body, textOf());
+    else labels.delete(body);
+  }
+  if (resultCard?.isConnected && result) {
+    fillResult(resultCard, false);
+    renderResultActions();
+  }
+  if (!busy) renderChips();
+  if (request.open && result) {
     request.querySelector(".svc-request__recap").textContent = requestRecap();
     if (sentTo) request.querySelector(".svc-request__done-text").textContent = tr("svcReqDoneText", { email: sentTo });
   }
@@ -757,13 +888,17 @@ document.addEventListener("langchange", () => {
 /* ---------- Démarrage ---------- */
 
 applyLang(currentLang);
-render(false);
-const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
-Promise.race([fontsReady, delay(1200)]).then(() => {
-  measureLabels();
-  requestAnimationFrame(frame);
-  (window.karbonnLoader?.ready ?? Promise.resolve()).then(() => setTimeout(() => {
-    setPhase("explore");
-    renderExplore();
-  }, reducedMotion.matches ? 0 : 500));
+
+const sceneReady = still()
+  ? Promise.resolve(null)
+  : import("./services-scene.js").then(({ createChatScene }) => createChatScene(canvas)).catch(() => null);
+
+sceneReady.then((created) => {
+  scene = created;
+  root.classList.toggle("has-webgl", Boolean(scene));
+  if (scene) requestAnimationFrame(frame);
+  return window.karbonnLoader?.ready ?? Promise.resolve();
+}).then(() => {
+  introStart = performance.now();
+  setTimeout(start, still() ? 0 : 650);
 });

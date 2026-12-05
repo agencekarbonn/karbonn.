@@ -1,3 +1,51 @@
+@font-face {
+  font-family: "Excon";
+  src: url("./fonts/Excon/OTF/Excon-Thin.otf") format("opentype");
+  font-style: normal;
+  font-weight: 100;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Excon";
+  src: url("./fonts/Excon/OTF/Excon-Light.otf") format("opentype");
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Excon";
+  src: url("./fonts/Excon/OTF/Excon-Regular.otf") format("opentype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Excon";
+  src: url("./fonts/Excon/OTF/Excon-Medium.otf") format("opentype");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Excon";
+  src: url("./fonts/Excon/OTF/Excon-Bold.otf") format("opentype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Excon";
+  src: url("./fonts/Excon/OTF/Excon-Black.otf") format("opentype");
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+}
+
 :root {
   --ink: #000;
   --paper: #f7f6f2;
@@ -6,9 +54,9 @@
   --ease-out: cubic-bezier(.22, 1, .36, 1);
   --ease-in-out: cubic-bezier(.77, 0, .18, 1);
   --morph: 820ms;
-  --font-title: "DM Sans", "Avenir Next", system-ui, sans-serif;
-  --font-mono: "DM Mono", ui-monospace, monospace;
-  font-family: "DM Sans", "Avenir Next", system-ui, sans-serif;
+  --font-title: "Excon", "Avenir Next", system-ui, sans-serif;
+  --font-mono: "Excon", "Avenir Next", system-ui, sans-serif;
+  font-family: var(--font-title);
   color: var(--ink);
   background: var(--paper);
   -webkit-font-smoothing: antialiased;
@@ -49,40 +97,25 @@ html.is-leaving-page body::after {
   opacity: 1;
 }
 
-/* Écran de chargement : rubans de verre + iris qui ouvre la page */
-.loader,
-.loader-ring {
+/* ---------- Écran de chargement ---------- */
+.loader {
   display: none;
 }
 
-html.has-loader .loader {
+html.is-ptx .loader {
   position: fixed;
   z-index: 1000;
   inset: 0;
   display: block;
-  background: var(--paper);
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--hole, -1px), #000 calc(var(--hole, -1px) + 1.5px));
-  mask-image: radial-gradient(circle at 50% 50%, transparent var(--hole, -1px), #000 calc(var(--hole, -1px) + 1.5px));
+  overflow: hidden;
+  background: var(--accent);
+  contain: strict;
+  cursor: progress;
 }
 
-html.has-loader .loader-ring {
-  position: fixed;
-  z-index: 1001;
-  top: 50%;
-  left: 50%;
-  display: block;
-  width: calc(var(--hole, 0px) * 2 + 3px);
-  height: calc(var(--hole, 0px) * 2 + 3px);
-  border: 1.5px solid var(--accent);
-  border-radius: 50%;
-  opacity: var(--ring, 0);
-  translate: -50% -50%;
-  pointer-events: none;
-}
-
-html.is-loader-done .loader,
-html.is-loader-done .loader-ring {
-  display: none;
+/* Pendant l'entrée/sortie de la pointe, c'est le canvas WebGL qui dessine le bleu. */
+html.is-ptx .loader.is-gl {
+  background: transparent;
 }
 
 .loader__canvas {
@@ -91,16 +124,70 @@ html.is-loader-done .loader-ring {
   display: block;
   width: 100%;
   height: 100%;
-  opacity: 0;
-  transition: opacity 1100ms ease;
+  pointer-events: none;
 }
 
-.loader__canvas.is-visible {
-  opacity: 1;
+/* Logo + heure, centrés */
+.loader__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, 3.2vh, 34px);
+  will-change: transform, opacity;
+  pointer-events: none;
 }
 
-/* Pas de page blanche entre deux documents : le navigateur garde l'ancienne page
-   jusqu'au premier rendu de la suivante, qui commence directement par l'écran de chargement. */
+.loader__logo {
+  display: block;
+  width: clamp(86px, 11vw, 148px);
+  aspect-ratio: 115.883 / 142.695;
+  background: #fff;
+  -webkit-mask-image: url("./assets/logo/logo-KRBV-2.svg");
+  mask-image: url("./assets/logo/logo-KRBV-2.svg");
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+/* Barre de progression fine sur le bord inférieur */
+.loader__track {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: rgb(255 255 255 / .18);
+}
+
+.loader__fill {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
+}
+
+/* Pourcentage de chargement en bas à droite */
+.loader__pct {
+  position: absolute;
+  right: clamp(18px, 3vw, 36px);
+  bottom: clamp(16px, 3vh, 32px);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .28em;
+}
+
+/* Pas de page blanche entre deux documents : le navigateur garde l'image figée
+   de l'ancienne page jusqu'au premier rendu de la suivante, qui commence sur la même image. */
 @view-transition {
   navigation: auto;
 }
@@ -111,82 +198,8 @@ html.is-loader-done .loader-ring {
   animation: none;
 }
 
-.loader__ui {
-  position: absolute;
-  right: clamp(20px, 3vw, 40px);
-  bottom: clamp(22px, 3.4vh, 40px);
-  left: clamp(20px, 3vw, 40px);
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  pointer-events: none;
-}
-
-.loader__brand,
-.loader__count {
-  overflow: hidden;
-}
-
-.loader__brand > span,
-.loader__count > span {
-  display: inline-block;
-  animation: loader-rise 900ms var(--ease-out) 200ms both;
-  transition: translate 700ms var(--ease-in-out), opacity 500ms ease;
-}
-
-html.is-loader-exit .loader__brand > span,
-html.is-loader-exit .loader__count > span {
-  opacity: 0;
-  translate: 0 -110%;
-}
-
-.loader__brand {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-
-.loader__count {
-  font-size: clamp(64px, 10vw, 156px);
-  font-variant-numeric: tabular-nums;
-  font-weight: 800;
-  letter-spacing: -.06em;
-  line-height: .82;
-}
-
-.loader__pct {
-  margin-left: .12em;
-  font-family: var(--font-mono);
-  font-size: .2em;
-  font-weight: 500;
-  letter-spacing: 0;
-  vertical-align: top;
-}
-
-.loader__bar {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: opacity 400ms ease;
-}
-
-html.is-loader-exit .loader__bar {
-  opacity: 0;
-}
-
-@keyframes loader-rise {
-  from { opacity: 0; translate: 0 100%; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  html.has-loader .loader,
-  html.has-loader .loader-ring {
+  html.is-ptx .loader {
     display: none;
   }
 }

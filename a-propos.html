@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f7f6f2" />
+    <title>À propos — Karbonn.</title>
+    <meta name="description" content="Karbonn, studio de design et de technologie : notre manifeste, nos valeurs, notre équipe et nos chiffres." />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./a-propos.css" />
+    <script>
+      (function () {
+        var html = document.documentElement, done = false, release;
+        var loader = window.karbonnLoader = { ready: new Promise(function (resolve) { release = resolve; }) };
+        loader.resolve = function () { if (!done) { done = true; release(); } };
+        var reduced = false;
+        try { reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+        if (reduced) { html.classList.add("is-loader-done"); loader.resolve(); return; }
+        // Couvrir la page dès la première image, avant le chargement du module.
+        html.classList.add("has-loader", "is-ptx");
+        loader.failsafe = setTimeout(function () { html.classList.add("is-loader-done"); html.classList.remove("is-ptx"); loader.resolve(); }, 8000);
+      })();
+    </script>
+    <script src="./loader.js" type="module"></script>
+    <script src="./script.js" defer></script>
+    <script src="./quote.js" defer></script>
+    <script src="./a-propos.js" type="module"></script>
+  </head>
+  <body data-page="about" class="ab-page">
+    <div class="loader" aria-hidden="true">
+      <div class="loader__center">
+        <span class="loader__logo"></span>
+      </div>
+      <div class="loader__track" role="progressbar" aria-label="Chargement">
+        <span class="loader__fill"></span>
+      </div>
+      <span class="loader__pct" aria-hidden="true">0%</span>
+    </div>
+    <div class="lang">
+      <button class="lang__button" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Choisir la langue">
+        <svg class="lang__globe" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" />
+          <path d="M3.5 9.5h17M3.5 14.5h17M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" stroke="currentColor" stroke-width="1.6" />
+        </svg>
+        <span class="lang__current">EN</span>
+        <svg class="lang__chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <ul class="lang__menu" role="listbox" aria-label="Langues">
+        <li role="option" data-lang="en">English</li>
+        <li role="option" data-lang="fr">Français</li>
+        <li role="option" data-lang="de">Deutsch</li>
+        <li role="option" data-lang="es">Español</li>
+        <li role="option" data-lang="pt">Português</li>
+        <li role="option" data-lang="it">Italiano</li>
+        <li role="option" data-lang="zh">中文 (简体)</li>
+      </ul>
+    </div>
+
+    <a class="login" href="connexion.html" data-i18n="login">Se connecter</a>
+
+    <a class="ab-logo" href="index.html" aria-label="Karbonn"><span class="site-logo" aria-hidden="true"></span></a>
+    <main class="ab" id="a-propos" data-i18n-aria="abAria" aria-label="À propos de Karbonn">
+      <canvas class="ab__canvas" aria-hidden="true"></canvas>
+
+      <div class="ab__chapters">
+        <section class="ab-ch ab-ch--hero" aria-labelledby="ab-h-0">
+          <p class="ab-eyebrow"><span class="ab-eyebrow__num">01</span><span data-i18n="abEyebrow">À propos</span></p>
+          <h1 class="ab-title" id="ab-h-0"><span data-i18n="hero1">NOUS DONNONS</span> <span data-i18n="hero2">VIE À VOS</span> <span data-i18n="hero3">AMBITIONS.</span></h1>
+          <p class="ab-lead"><span data-i18n="abLead">Karbonn est une agence de communication digitale et de développement web.</span> <strong data-i18n="abLeadStrong">Nous aidons les entreprises à développer leur image et leur présence en ligne.</strong></p>
+        </section>
+
+        <section class="ab-ch ab-ch--value" aria-labelledby="ab-h-1">
+          <p class="ab-eyebrow"><span class="ab-eyebrow__num">02</span><span data-i18n="abValues">Nos valeurs</span><span class="ab-eyebrow__count">01 / 04</span></p>
+          <h2 class="ab-title" id="ab-h-1" data-i18n="abV1">EXIGENCE</h2>
+          <p class="ab-text" data-i18n="abV1Text">Chaque détail compte. Nous accordons une attention particulière à la qualité de notre travail.</p>
+        </section>
+        <section class="ab-ch ab-ch--value" aria-labelledby="ab-h-2">
+          <p class="ab-eyebrow"><span class="ab-eyebrow__num">02</span><span data-i18n="abValues">Nos valeurs</span><span class="ab-eyebrow__count">02 / 04</span></p>
+          <h2 class="ab-title" id="ab-h-2" data-i18n="abV2">CRÉATIVITÉ</h2>
+          <p class="ab-text" data-i18n="abV2Text">Nous imaginons des solutions originales, adaptées à chaque projet et à chaque ambition.</p>
+        </section>
+        <section class="ab-ch ab-ch--value" aria-labelledby="ab-h-3">
+          <p class="ab-eyebrow"><span class="ab-eyebrow__num">02</span><span data-i18n="abValues">Nos valeurs</span><span class="ab-eyebrow__count">03 / 04</span></p>
+          <h2 class="ab-title" id="ab-h-3" data-i18n="abV3">ENGAGEMENT</h2>
+          <p class="ab-text" data-i18n="abV3Text">Nous privilégions la proximité, l'écoute et une relation de confiance avec chaque client.</p>
+        </section>
+        <section class="ab-ch ab-ch--value" aria-labelledby="ab-h-4">
+          <p class="ab-eyebrow"><span class="ab-eyebrow__num">02</span><span data-i18n="abValues">Nos valeurs</span><span class="ab-eyebrow__count">04 / 04</span></p>
+          <h2 class="ab-title" id="ab-h-4" data-i18n="abV4">IMPACT</h2>
+          <p class="ab-text" data-i18n="abV4Text">Une belle chose qui ne sert à rien ne nous intéresse pas.</p>
+        </section>
+
+        <section class="ab-ch ab-ch--team" data-team="0">
+          <p class="ab-eyebrow"><span class="ab-eyebrow__num">03</span><span data-i18n="abTeam">L’équipe</span><span class="ab-eyebrow__count">01 / 03</span></p>
+          <h2 class="ab-name"></h2>
+          <p class="ab-role"></p>
+          <p class="ab-role ab-role--secondary" data-i18n="abRoleRemySecondary">Développeur Full-Stack</p>
+        </section>
+        <section class="ab-ch ab-ch--team" data-team="1">
+          <p class="ab-eyebrow"><span class="ab-eyebrow__num">03</span><span data-i18n="abTeam">L’équipe</span><span class="ab-eyebrow__count">02 / 03</span></p>
+          <h2 class="ab-name"></h2>
+          <p class="ab-role"></p>
+        </section>
+        <section class="ab-ch ab-ch--team" data-team="2">
+          <p class="ab-eyebrow"><span class="ab-eyebrow__num">03</span><span data-i18n="abTeam">L’équipe</span><span class="ab-eyebrow__count">03 / 03</span></p>
+          <h2 class="ab-name"></h2>
+          <p class="ab-role"></p>
+        </section>
+        <section class="ab-ch ab-ch--end" aria-labelledby="ab-h-8">
+          <p class="ab-eyebrow"><span class="ab-eyebrow__num">05</span><span data-i18n="abContact">Contact</span></p>
+          <h2 class="ab-end" id="ab-h-8" data-i18n="abEnd">Un projet en tête ?</h2>
+          <p class="ab-text" data-i18n="abEndText">Racontez-nous tout. Nous revenons vers vous sous 24 h.</p>
+          <button class="nav__cta ab-cta" type="button" aria-haspopup="dialog" aria-controls="quote">
+            <span class="nav__cta-text" data-i18n="cta">Discutons</span>
+          </button>
+        </section>
+      </div>
+
+      <nav class="ab-rail" data-i18n-aria="abRailAria" aria-label="Chapitres">
+        <button type="button" data-go="0"><span class="ab-rail__num">01</span><span class="ab-rail__label" data-i18n="abRail1">Manifeste</span></button>
+        <button type="button" data-go="1"><span class="ab-rail__num">02</span><span class="ab-rail__label" data-i18n="abRail2">Valeurs</span></button>
+        <button type="button" data-go="5"><span class="ab-rail__num">03</span><span class="ab-rail__label" data-i18n="abRail3">Équipe</span></button>
+        <button type="button" data-go="8"><span class="ab-rail__num">05</span><span class="ab-rail__label" data-i18n="abRail4">Contact</span></button>
+      </nav>
+    </main>
+    <header class="nav" data-mode="hero">
+      <div class="nav__shell">
+        <nav class="nav__bar" aria-label="Navigation principale">
+          <a class="nav__brand nav__item" href="index.html" style="--i: 0">KARBONN.</a>
+
+          <div class="nav__main" id="nav-main">
+            <div class="nav__links nav__item" style="--i: 1">
+              <span class="nav__indicator" aria-hidden="true"></span>
+              <button class="nav__link" type="button" data-link="home" data-href="index.html" aria-pressed="false" data-i18n="home">Accueil</button>
+              <button class="nav__link" type="button" data-link="services" data-href="services.html" aria-pressed="false" data-i18n="services">Services</button>
+              <button class="nav__link" type="button" data-link="case-studies" data-href="etudes-de-cas.html" aria-pressed="false" data-i18n="cases">Case Studies</button>
+              <button class="nav__link is-active" type="button" data-link="about" data-href="a-propos.html" aria-pressed="true" data-i18n="about">About</button>
+            </div>
+
+            <div class="nav__cta-wrap nav__item" style="--i: 2">
+              <button class="nav__cta" type="button" aria-haspopup="dialog" aria-controls="quote">
+                <span class="nav__cta-text" data-i18n="cta">Let's Talk</span>
+              </button>
+            </div>
+          </div>
+
+          <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-main" aria-label="Menu">
+            <span class="nav__toggle-text" aria-hidden="true">
+              <span data-i18n="menu">Menu</span>
+              <span data-i18n="close">Close</span>
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="nav__sheet" id="nav-sheet">
+        <button class="nav__sheet-link" type="button" data-link="home" data-href="index.html" aria-pressed="false" style="--i: 0" data-i18n="home">Accueil</button>
+        <button class="nav__sheet-link" type="button" data-link="services" data-href="services.html" aria-pressed="false" style="--i: 1" data-i18n="services">Services</button>
+        <button class="nav__sheet-link" type="button" data-link="case-studies" data-href="etudes-de-cas.html" aria-pressed="false" style="--i: 2" data-i18n="cases">Case Studies</button>
+        <button class="nav__sheet-link is-active" type="button" data-link="about" data-href="a-propos.html" aria-pressed="true" style="--i: 3" data-i18n="about">About</button>
+        <button class="nav__sheet-cta" type="button" style="--i: 4" aria-haspopup="dialog" aria-controls="quote">
+          <span class="nav__cta-text" data-i18n="cta">Let's Talk</span>
+        </button>
+      </div>
+    </header>
+
+    <dialog class="quote" id="quote" aria-labelledby="q-title-type">
+      <form class="quote__form" novalidate>
+        <header class="quote__header">
+          <div class="quote__meta">
+            <span class="quote__step-label" aria-live="polite">Étape 1 sur 3</span>
+            <button class="quote__close" type="button" data-i18n-aria="qClose" aria-label="Fermer">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+            </button>
+          </div>
+          <div class="quote__progress" aria-hidden="true"><span></span></div>
+        </header>
+
+        <div class="quote__viewport">
+          <!-- Étape : type de client -->
+          <section class="quote__panel is-active" data-step="type">
+            <h2 class="quote__title" id="q-title-type" data-i18n="qTypeTitle">Vous êtes…</h2>
+            <p class="quote__lead" data-i18n="qTypeLead">Quelques questions pour préparer une proposition sur mesure.</p>
+            <fieldset class="field quote__choices" data-required>
+              <legend class="sr-only" data-i18n="qTypeTitle">Vous êtes…</legend>
+              <label class="quote__choice">
+                <input type="radio" name="clientType" value="individual" />
+                <span class="quote__choice-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.5" r="4" stroke="currentColor" stroke-width="1.6" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+                </span>
+                <span class="quote__choice-title" data-i18n="qIndividual">Particulier</span>
+                <span class="quote__choice-desc" data-i18n="qIndividualDesc">Pour un projet personnel</span>
+                <span class="quote__choice-check" aria-hidden="true"></span>
+              </label>
+              <label class="quote__choice">
+                <input type="radio" name="clientType" value="pro" />
+                <span class="quote__choice-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="7" width="17" height="12.5" rx="2" stroke="currentColor" stroke-width="1.6" /><path d="M9 7V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12.5h17" stroke="currentColor" stroke-width="1.6" /></svg>
+                </span>
+                <span class="quote__choice-title" data-i18n="qPro">Professionnel</span>
+                <span class="quote__choice-desc" data-i18n="qProDesc">Pour votre entreprise</span>
+                <span class="quote__choice-check" aria-hidden="true"></span>
+              </label>
+              <span class="field__error" aria-live="polite"></span>
+            </fieldset>
+          </section>
+
+          <!-- Étape : coordonnées -->
+          <section class="quote__panel" data-step="contact" hidden>
+            <h2 class="quote__title" id="q-title-contact" data-i18n="qContactTitle">Vos coordonnées</h2>
+            <p class="quote__lead" data-i18n="qContactLead">Pour que nous puissions revenir vers vous.</p>
+            <div class="quote__grid">
+              <div class="field">
+                <label class="field__label" for="q-lastname" data-i18n="qLastName">Nom</label>
+                <input class="field__input" id="q-lastname" name="lastName" autocomplete="family-name" required />
+                <span class="field__error" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label class="field__label" for="q-firstname" data-i18n="qFirstName">Prénom</label>
+                <input class="field__input" id="q-firstname" name="firstName" autocomplete="given-name" required />
+                <span class="field__error" aria-live="polite"></span>
+              </div>
+              <div class="field field--full">
+                <label class="field__label" for="q-email">
+                  <span class="only-individual" data-i18n="qEmail">Adresse email</span>
+                  <span class="only-pro" data-i18n="qEmailPro">Adresse email professionnelle</span>
+                </label>
+                <input class="field__input" id="q-email" name="email" type="email" autocomplete="email" inputmode="email" required />
+                <span class="field__error" aria-live="polite"></span>
+              </div>
+              <div class="field field--full">
+                <label class="field__label" for="q-phone">
+                  <span class="only-individual"><span data-i18n="qPhone">Téléphone</span> <span class="field__optional" data-i18n="qOptional">(facultatif)</span></span>
+                  <span class="only-pro" data-i18n="qPhonePro">Téléphone professionnel</span>
+                </label>
+                <input class="field__input" id="q-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" />
+                <span class="field__error" aria-live="polite"></span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Étape : entreprise (professionnel) -->
+          <section class="quote__panel" data-step="company" hidden>
+            <h2 class="quote__title" id="q-title-company" data-i18n="qCompanyTitle">Votre entreprise</h2>
+            <p class="quote__lead" data-i18n="qCompanyLead">Recherchez votre raison sociale : nous complétons le reste.</p>
+            <div class="quote__grid">
+              <div class="field field--full">
+                <label class="field__label" for="q-company" data-i18n="qCompany">Raison sociale</label>
+                <div class="combo">
+                  <svg class="combo__search" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.6" /><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+                  <input class="field__input combo__input" id="q-company" name="company" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="q-company-list" autocomplete="off" data-i18n-placeholder="qCompanyPh" placeholder="Rechercher votre entreprise…" required />
+                  <span class="combo__spinner" aria-hidden="true"></span>
+                  <ul class="combo__list" id="q-company-list" role="listbox" data-i18n-aria="qCompany" aria-label="Raison sociale"></ul>
+                </div>
+                <span class="field__error" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label class="field__label" for="q-siret" data-i18n="qSiret">Numéro SIRET</label>
+                <input class="field__input" id="q-siret" name="siret" inputmode="numeric" autocomplete="off" placeholder="123 456 789 00012" required />
+                <span class="field__error" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label class="field__label" for="q-vat" data-i18n="qVat">Numéro de TVA</label>
+                <input class="field__input" id="q-vat" name="vat" autocomplete="off" placeholder="FR12345678901" required />
+                <span class="field__error" aria-live="polite"></span>
+              </div>
+              <div class="field field--full">
+                <label class="field__label" for="q-address" data-i18n="qAddress">Adresse du siège social</label>
+                <input class="field__input" id="q-address" name="address" autocomplete="street-address" required />
+                <span class="field__error" aria-live="polite"></span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Étape : projet -->
+          <section class="quote__panel" data-step="project" hidden>
+            <h2 class="quote__title" id="q-title-project" data-i18n="qProjectTitle">Votre projet</h2>
+            <p class="quote__lead" data-i18n="qProjectLead">Dernière étape : parlez-nous de votre idée.</p>
+            <fieldset class="field" data-required>
+              <legend class="field__label" data-i18n="qProjectType">Type de projet</legend>
+              <div class="chips">
+                <label class="chip"><input type="radio" name="projectType" value="website" /><span data-i18n="qTypeWebsite">Site vitrine</span></label>
+                <label class="chip"><input type="radio" name="projectType" value="ecommerce" /><span data-i18n="qTypeShop">E-commerce</span></label>
+                <label class="chip"><input type="radio" name="projectType" value="branding" /><span data-i18n="qTypeBranding">Identité visuelle</span></label>
+                <label class="chip"><input type="radio" name="projectType" value="app" /><span data-i18n="qTypeApp">Application</span></label>
+                <label class="chip"><input type="radio" name="projectType" value="other" /><span data-i18n="qTypeOther">Autre</span></label>
+              </div>
+              <span class="field__error" aria-live="polite"></span>
+            </fieldset>
+            <fieldset class="field" data-required>
+              <legend class="field__label" data-i18n="qBudget">Budget</legend>
+              <div class="chips">
+                <label class="chip"><input type="radio" name="budget" value="lt500" /><span data-i18n="qBudget1">- de 500 €</span></label>
+                <label class="chip"><input type="radio" name="budget" value="500-2000" /><span>500 – 2 000 €</span></label>
+                <label class="chip"><input type="radio" name="budget" value="2000-5000" /><span>2 000 – 5 000 €</span></label>
+                <label class="chip"><input type="radio" name="budget" value="5000-10000" /><span>5 000 – 10 000 €</span></label>
+                <label class="chip"><input type="radio" name="budget" value="10000-20000" /><span>10 000 – 20 000 €</span></label>
+                <label class="chip"><input type="radio" name="budget" value="gt20000" /><span data-i18n="qBudget6">+ de 20 000 €</span></label>
+              </div>
+              <span class="field__error" aria-live="polite"></span>
+            </fieldset>
+            <div class="field">
+              <label class="field__label" for="q-message" data-i18n="qMessage">Message</label>
+              <textarea class="field__input field__textarea" id="q-message" name="message" rows="4" data-i18n-placeholder="qMessagePh" placeholder="Objectifs, délais, inspirations…" required></textarea>
+              <span class="field__error" aria-live="polite"></span>
+            </div>
+          </section>
+
+          <!-- Confirmation -->
+          <section class="quote__panel quote__done" data-step="done" hidden>
+            <span class="quote__done-icon" aria-hidden="true">
+              <svg viewBox="0 0 52 52" fill="none"><circle cx="26" cy="26" r="24" stroke="currentColor" stroke-width="2.5" /><path d="m16 27 7 7 13-15" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </span>
+            <h2 class="quote__title" id="q-title-done">Merci !</h2>
+            <p class="quote__lead" data-i18n="qDoneText">Votre demande a bien été envoyée. Nous revenons vers vous sous 48 h.</p>
+          </section>
+        </div>
+
+        <footer class="quote__footer">
+          <button class="quote__back" type="button">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <span data-i18n="qBack">Retour</span>
+          </button>
+          <button class="quote__next" type="submit">
+            <span class="quote__next-label">Continuer</span>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <span class="quote__next-spinner" aria-hidden="true"></span>
+          </button>
+        </footer>
+      </form>
+    </dialog>
+  </body>
+</html>

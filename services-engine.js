@@ -12,6 +12,13 @@ export const SERVICES = [
   { id: "uiux", tier: "main" },
   { id: "branding", tier: "secondary" },
   { id: "seo", tier: "secondary" },
+  // Communication digitale
+  { id: "social", tier: "secondary" },
+  { id: "ads", tier: "secondary" },
+  { id: "print", tier: "secondary" },
+  { id: "content", tier: "secondary" },
+  { id: "strategy", tier: "secondary" },
+  { id: "emailing", tier: "secondary" },
 ];
 
 export const SERVICE_IDS = SERVICES.map((service) => service.id);
@@ -45,6 +52,33 @@ export const PRICING = {
   seo: {
     audit: { once: [800, 1500], weeks: [1, 2] },
     monthly: { once: [600, 1200], monthly: [450, 1200], weeks: [2, 3] },
+  },
+  social: {
+    setup: { once: [400, 900], weeks: [1, 2] },
+    management: { once: [300, 600], monthly: [600, 1500], weeks: [1, 2] },
+  },
+  // Hors budget média (achat d'espace payé directement aux régies).
+  ads: {
+    campaign: { once: [600, 1500], weeks: [1, 2] },
+    monthly: { once: [300, 600], monthly: [450, 1200], weeks: [1, 2] },
+  },
+  print: {
+    single: { once: [250, 700], weeks: [1, 1] },
+    kit: { once: [900, 2200], weeks: [2, 3] },
+    packaging: { once: [1500, 4500], weeks: [3, 6] },
+  },
+  content: {
+    photo: { once: [600, 1800], weeks: [1, 2] },
+    video: { once: [1500, 5000], weeks: [2, 5] },
+    copy: { once: [400, 1200], weeks: [1, 2] },
+  },
+  strategy: {
+    audit: { once: [800, 2000], weeks: [1, 2] },
+    plan: { once: [2500, 6000], weeks: [3, 5] },
+  },
+  emailing: {
+    setup: { once: [500, 1500], weeks: [1, 2] },
+    monthly: { once: [300, 600], monthly: [300, 800], weeks: [1, 2] },
   },
 };
 
@@ -215,7 +249,26 @@ const KEYWORDS = [
   ["uiux", "", /\bui\b|\bux\b|maquette|mockup|wireframe|prototype|figma|design d'interface|interface|webdesign|web design|ergonomi|refonte|redesign|界面|设计稿/i],
   ["branding:logo", "", /\blogo(type)?s?\b|标志/i],
   ["branding:full", "", /identit[ée] (visuelle|de marque|graphique)|charte graphique|brand(ing| identity)|corporate identity|identidad (visual|corporativa)|identidade visual|identit[àa] visiva|univers de marque|\bnaming\b|nom de marque|品牌/i],
-  ["branding", "", /\bmarque\b|\bbrand\b|graphis|flyer|carte de visite|business card|affiche|packaging/i],
+  ["branding", "", /\bmarque\b|\bbrand\b|graphis/i],
+  // Communication digitale
+  ["social:management", "", /community manag|social media manag|g[ée]r(er|ion)\b.{0,20}(r[ée]seaux|comptes?|pages?|instagram|facebook|linkedin|tiktok)|anim(er|ation)\b.{0,20}(r[ée]seaux|comptes?|instagram|communaut)|calendrier [ée]ditorial|publications? r[ée]guli[èe]res|gesti[oó]n de (las )?redes|gestione (dei )?social|gest[ãa]o d[ae]s? redes|social.?media.?betreuung|社交媒体运营|代运营/i],
+  ["social:setup", "", /(cr[ée]ation|cr[ée]er|ouvrir|ouverture|lancer|optimiser|create|creating|set ?up|open|crear|criar|creare|erstellen)\b.{0,30}(comptes?|pages?|profils?|accounts?|profiles?|cuentas?|contas?|account|konto).{0,25}(instagram|facebook|linkedin|tiktok|pinterest|youtube|twitter|pro\b|professionn|business|r[ée]seaux)|(instagram|facebook|linkedin|tiktok)\b.{0,15}(pro\b|professionn|business|entreprise)|开通|注册账号/i],
+  ["social", "", /r[ée]seaux sociaux|social media|\bsocials\b|instagram|facebook|linkedin|tiktok|pinterest|youtube|redes sociales|redes sociais|soziale medien|社交媒体|小红书|抖音|微信公众号/i],
+  ["ads:monthly", "", /(campagnes?|publicit[ée]s?|\bads\b).{0,25}(mensuel|r[ée]guli|continu|pilotage|monthly|ongoing|tous les mois)/i],
+  ["ads", "", /google ads|meta ads|facebook ads|instagram ads|tiktok ads|linkedin ads|\bsea\b|publicit[ée]s? (en ligne|sponsoris|payantes?|digitales?|sur)|campagnes? (publicitaires?|sponsoris[ée]es?|d'acquisition|ads|de pub)|sponsoris|paid (media|social|ads)|online ads|advertising|anuncios|publicidad|an[úu]ncios|publicidade|pubblicit[àa]|werbe(kampagne|anzeigen)|online-werbung|广告/i],
+  ["print:packaging", "", /packaging|emballages?|[ée]tiquettes? (de|pour) (produit|bouteille|vin)|verpackung|embalaje|embalagem|confezion|包装/i],
+  ["print:kit", "", /kit (de communication|print|complet)|plusieurs supports|papeterie|stationery|brochures?|plaquettes?|catalogues?|catalogs?|kakemono|roll.?up|signal[ée]tique|signage|folleto|cat[áa]logo/i],
+  ["print:single", "", /affiches?|posters?|flyers?|prospectus|cartes? de visite|business cards?|visitenkarten?|tarjetas? de visita|cart[õo]es? de visita|biglietti? da visita|banni[èe]res?|menus? (du |de |pour )?(restaurant|resto)|invitations?|faire-part|plakat|cartel|cartaz|locandina|volantino|海报|传单|名片/i],
+  ["print", "", /\bprint\b|imprim[ée]s?|impression|supports? (de communication|imprim)|druck|impresos?|impress[ãa]o|stampa|印刷/i],
+  ["content:video", "", /(?<!jeux? )(?<!jeu )vid[ée]os?(?! ?games?)|motion design|\bclips?\b|films? (promotionnel|d'entreprise|publicitaire)|\breels?\b|v[ií]deos?|视频/i],
+  ["content:photo", "", /photos?\b|photographe|photographie|shooting|photoshoot|fotograf|摄影|拍照/i],
+  ["content:copy", "", /r[ée]daction|r[ée]dacteur|copywriting|copywriter|textes? (pour|du site|de mon|de notre)|articles? de blog|blog posts?|storytelling|redacci[óo]n|reda[çc][ãa]o|texter|文案/i],
+  ["content", "", /cr[ée]ation de contenus?|contenus? (pour|sur) (les |mes |nos )?r[ée]seaux|content creation|\bugc\b|creaci[óo]n de contenido|cria[çc][ãa]o de conte[úu]do|creazione di contenuti|内容创作/i],
+  ["strategy:audit", "", /audit (de (ma |notre )?communication|marketing|de (mon|notre|ma) image|de mes r[ée]seaux|social media)|diagnostic (de communication|marketing)/i],
+  ["strategy:plan", "", /strat[ée]gie (de communication|digitale|marketing|social media|de contenu|de marque)|plan de communication|plan marketing|marketing strategy|communication strategy|content strategy|estrategia|estrat[ée]gia|strategia|strategie|营销策略/i],
+  ["strategy", "", /communication (digitale|globale|360|d'entreprise)|toute (la|ma|notre) communication|marketing digital|digital marketing|mercadotecnia|marketing digitale|数字营销/i],
+  ["emailing:monthly", "", /newsletters?.{0,20}(mensuel|r[ée]guli|chaque mois|hebdo|monthly|weekly)/i],
+  ["emailing", "", /newsletters?|e-?mailing|campagnes? (d'|e-?)?e?-?mails?|email marketing|mailchimp|brevo|sendinblue|klaviyo|邮件营销/i],
   ["seo:monthly", "", /seo.{0,20}(mensuel|monthly|suivi|accompagnement|mensual|mensile|monatlich)|r[ée]f[ée]rencement.{0,20}(mensuel|suivi|r[ée]gulier)/i],
   ["seo", "", /\bseo\b|r[ée]f[ée]rencement|visibilit[ée]|visible sur google|premier sur google|first on google|be found|[êe]tre trouv[ée]|posicionamiento|posicionamento|posizionamento|sichtbarkeit|搜索引擎/i],
   ["scale:large", "", /\b(grand|large|[ée]norme|complexe?|complex|groß|grande|enterprise|ambitieux|ambitious)\b|multilingue|multilingual|plusieurs langues|beaucoup de pages|international|大型|复杂/i],
@@ -235,6 +288,10 @@ const FUZZY = {
   logo: "branding:logo", identite: "branding:full", branding: "branding:full",
   referencement: "seo", visibilite: "seo",
   etudiant: "scale:small", student: "scale:small",
+  instagram: "social", facebook: "social", linkedin: "social", tiktok: "social",
+  affiche: "print:single", flyer: "print:single", plaquette: "print:kit",
+  publicite: "ads", sponsorise: "ads", newsletter: "emailing", strategie: "strategy:plan",
+  video: "content:video", photographe: "content:photo", redaction: "content:copy",
 };
 
 const normalize = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
