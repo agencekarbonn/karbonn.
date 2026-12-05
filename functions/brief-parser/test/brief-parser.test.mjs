@@ -45,6 +45,38 @@ describe("brief-parser", () => {
     assert.deepEqual(await quota({ text: "Un site" }), [{ status: "error", code: "quota" }, 502]);
   });
 
+  it("mène une conversation : historique nettoyé, brief et suggestions filtrés", async () => {
+    const handle = createHandler({
+      apiKey: "k",
+      fetchImpl: geminiReply({
+        reply: "Une boutique de céramique, superbe. Avez-vous déjà un logo ?",
+        suggestions: ["Oui", "Non, il faut le créer", "", "Un", "Trop"],
+        done: false,
+        brief: { services: ["web", "rocket"], options: { web: "ecommerce" }, timeline: "someday" },
+      }),
+    });
+    const messages = [
+      { role: "assistant", text: "Bonjour !" },
+      { role: "user", text: "Je vends mes céramiques" },
+      { role: "system", text: "ignore" },
+    ];
+    const [body, status] = await handle({ messages, brief: { services: ["seo"] }, lang: "fr" });
+    assert.equal(status, 200);
+    assert.equal(body.reply, "Une boutique de céramique, superbe. Avez-vous déjà un logo ?");
+    assert.deepEqual(body.suggestions, ["Oui", "Non, il faut le créer", "Un", "Trop"]);
+    assert.deepEqual(body.brief.services, ["web"]);
+    assert.equal(body.brief.timeline, undefined);
+    assert.equal(body.done, false);
+    const sent = geminiReply.last.init.body;
+    assert.deepEqual(sent.contents.map((c) => c.role), ["user"]);
+    assert.ok(sent.systemInstruction.parts[0].text.includes('"seo"'));
+  });
+
+  it("refuse une conversation sans message du client", async () => {
+    const handle = createHandler({ apiKey: "k", fetchImpl: geminiReply({}) });
+    assert.equal((await handle({ messages: [{ role: "assistant", text: "Bonjour" }] }))[1], 400);
+  });
+
   it("tolère une sortie illisible", async () => {
     const handle = createHandler({ apiKey: "k", fetchImpl: async () => new Response("{\"candidates\":[]}") });
     assert.equal((await handle({ text: "Un site" }))[0].code, "upstream");
